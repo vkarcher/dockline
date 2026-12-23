@@ -73,6 +73,8 @@ Dockline has no icon in the Dock or the menu bar. Open it again, or right-click 
 
 ## Permissions
 
+A button opens the right list of System Settings, and a card stays beside its window and says what to turn on, until the access is given.
+
 | Permission | Why | Without it |
 | --- | --- | --- |
 | **Accessibility** | Find the Dock and follow its size | No widget at all |
@@ -91,7 +93,7 @@ Some readings go through private macOS interfaces, so Dockline cannot be on the 
 ## Use the widgets in your app
 
 ```swift
-.package(url: "https://github.com/vkarcher/dockline.git", exact: "0.1.0")   // product: DocklineKit
+.package(url: "https://github.com/vkarcher/dockline.git", exact: "0.2.0")   // product: DocklineKit
 ```
 
 The library holds:
@@ -99,7 +101,8 @@ The library holds:
 - `DockWidgets(monitor:historyFolder:)`, with `start()`, `stop()`, `hasBatteries`, `openSettings` and an optional `openCleaner`;
 - `HostedWidget`, for a widget your app draws itself, through `widgets.vpn`;
 - `DockWidgetsSections`, `BatteryAlertsSection` and `BatteryDevicesSection`, the settings to place in a form;
-- `Monitor`, which samples the Mac once for the widgets and for the app around them.
+- `Monitor`, which samples the Mac once for the widgets and for the app around them;
+- `PrivacySettings.open()` and `PermissionGuide`, the card beside System Settings; `widgets.request(_:)` asks for one access of the widgets.
 
 Texts are looked up in the catalogue of the app that carries the widgets, and permissions use its name. Run one such app at a time: two would draw their widgets at the same place.
 
@@ -126,7 +129,7 @@ The design decisions are in [`docs/DESIGN.md`](docs/DESIGN.md).
 
 ## Credits and license
 
-Dockline is inspired by docktor, whose look and motion it follows closely. It is written from scratch, shares none of its code and is not affiliated with it. Weather data by [Open-Meteo](https://open-meteo.com), lyrics by [LRCLIB](https://lrclib.net).
+Dockline is inspired by docktor, whose look and motion it follows closely. It is written from scratch, shares none of its code and is not affiliated with it. Weather data by [Open-Meteo](https://open-meteo.com), lyrics by [LRCLIB](https://lrclib.net). The card beside System Settings takes its idea from [PermissionFlow](https://github.com/jaywcjlove/PermissionFlow).
 
 By the same author: [OmniVolt](https://github.com/vkarcher/omnivolt), every battery in the menu bar, and [Cue](https://github.com/vkarcher/cue), steady Wi-Fi for GeForce NOW.
 

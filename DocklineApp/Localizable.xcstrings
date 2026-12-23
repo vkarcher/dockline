@@ -81,10 +81,19 @@
     "Absent" : {
 
     },
+    "Absente ? Ajoute-la avec le bouton +." : {
+
+    },
     "Accès au calendrier" : {
 
     },
     "Accessibilité" : {
+
+    },
+    "Active %@ dans « Accès complet au disque »" : {
+
+    },
+    "Active %@ dans la liste" : {
 
     },
     "Afficher %@" : {
@@ -214,6 +223,9 @@
 
     },
     "Bruine" : {
+
+    },
+    "C’est autorisé" : {
 
     },
     "Calendrier" : {
@@ -371,6 +383,9 @@
 
     },
     "Exporter en CSV…" : {
+
+    },
+    "Fermer" : {
 
     },
     "Fermer la recherche" : {
@@ -596,6 +611,9 @@
 
     },
     "Pas assez de place" : {
+
+    },
+    "Passer" : {
 
     },
     "Pause" : {

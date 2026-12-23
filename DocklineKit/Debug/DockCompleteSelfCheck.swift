@@ -10,6 +10,7 @@ enum DockCompleteSelfCheck {
         batteries()
         calendar()
         weather()
+        permissions()
     }
 
     private static func levels() {
@@ -138,6 +139,16 @@ enum DockCompleteSelfCheck {
         precondition(EventReminders.reminders(for: [call("a", 30), call("b", 30), call("c", 40)], all: true, asked: [], at: now).map(\.event.id) == ["a", "c"], "one meeting in two calendars rings once")
         precondition(EventReminders.body(of: event("a", 30)).contains(CalendarEvent.time(now + 1800)), "the hour, not a delay")
         precondition(CalendarBrief.today([event("over", -120), event("next", 60), event("tomorrow", 1440), event("all", 0, isAllDay: true)], at: now, calendar: calendar).map(\.id) == ["over", "next"], "the whole day counts")
+    }
+
+    private static func permissions() {
+        let screen = CGRect(x: 0, y: 0, width: 1512, height: 944), card = CGSize(width: 330, height: 130)
+        func place(_ settings: CGRect) -> GuidePlacement { GuidePlacement(card: card, settings: settings, screen: screen) }
+        precondition(place(CGRect(x: 100, y: 300, width: 715, height: 600)) == .init(origin: CGPoint(x: 400, y: 160), arrow: "arrow.up"), "under the list")
+        precondition(place(CGRect(x: 0, y: 0, width: 715, height: 940)).arrow == "arrow.left", "no room below: at the right")
+        precondition(place(CGRect(x: 790, y: 0, width: 715, height: 940)).arrow == "arrow.right", "no room at the right: at the left")
+        precondition(screen.contains(CGRect(origin: place(CGRect(x: 0, y: 0, width: 1512, height: 944)).origin, size: card)), "always on screen")
+        precondition(PrivacySettings.notifications.url != nil && PrivacySettings.allFiles.url?.query() == "Privacy_AllFiles", "the right list")
     }
 
     private static func weather() {

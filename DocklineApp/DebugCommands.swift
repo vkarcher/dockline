@@ -21,6 +21,8 @@ enum DebugCommands {
             MediaRenders.run(into: URL(filePath: directory))
         } else if let directory = value(after: "--render-settings") {
             renderSettings(into: URL(filePath: directory))
+        } else if let seconds = value(after: "--guide-trial").flatMap(Double.init) {
+            guideTrial(seconds: seconds)
         } else if let seconds = value(after: "--bench-dock").flatMap(Double.init) {
             DockWidgetsBenchmark.run(seconds: seconds, drawing: !arguments.contains("--sources-only"))
         } else if let unknown = arguments.first(where: { $0.hasPrefix("--") }) {
@@ -32,6 +34,18 @@ enum DebugCommands {
         return true
     }
 
+    /// Opens the Full Disk Access list with the guide, which grants nothing by itself, and prints where the card went.
+    private static func guideTrial(seconds: Double) {
+        NSApplication.shared.setActivationPolicy(.accessory)
+        Task { print("outcome:", await PermissionGuide.shared.open(.allFiles) { false }) }
+        Task {
+            try? await Task.sleep(for: .seconds(seconds))
+            for window in NSApp.windows where window.isVisible { print("card:", window.frame, "settings:", SystemSettingsWindow.current?.frame ?? .zero) }
+            exit(0)
+        }
+        NSApp.run()
+    }
+
     private static func renderSettings(into directory: URL) {
         _ = NSApplication.shared
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -39,6 +53,7 @@ enum DebugCommands {
         widgets.options.isSample = true
         widgets.batteries.show(DockWidgets.sampleBatteries)
         widgets.options.batteries = BatteryPreferences(devices: DockWidgets.sampleBatteries.map { .init(id: $0.id, original: $0.name) }, warnsWhenLow: true)
+        for dark in [false, true] { OffscreenRenders.save(PermissionRenders.cards, "permission-cards-\(dark ? "dark" : "light")", dark: dark, into: directory) }
         for tab in SettingsTab.allCases {
             for dark in [false, true] {
                 OffscreenRenders.save(SettingsPage(tab: tab, widgets: widgets).frame(width: 600, height: tab == .widgets ? 1700 : 620),

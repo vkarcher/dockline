@@ -21,6 +21,9 @@ final class MusicLibrary {
         return cache
     }()
 
+    /// Whether macOS allows it, without reading the songs. The first call shows the prompt, as `load`.
+    @concurrent static func isReadable() async -> Bool { (try? ITLibrary(apiVersion: "1.1")) != nil }
+
     /// The first call shows macOS's permission prompt, so it only ever follows a click on « Autoriser ».
     func load() async {
         guard !isCurrent else { return }

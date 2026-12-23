@@ -17,11 +17,15 @@ public final class Accessibility {
 
     private init() {}
 
-    /// Shows the system prompt and opens Privacy & Security, Accessibility.
-    public func request() {
-        // The literal is kAXTrustedCheckOptionPrompt, a C global Swift 6 refuses to read from here.
-        update(AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary))
-        PrivacySettings.accessibility.open()
+    /// Opens Privacy & Security, Accessibility, with the guide. The system prompt would only cover it and lead to the same list.
+    public func request() { Task { await requestGuided() } }
+
+    @discardableResult
+    public func requestGuided() async -> PermissionOutcome {
+        await PermissionGuide.shared.open(.accessibility) {
+            self.refresh()
+            return self.isTrusted
+        }
     }
 
     public func refresh() { update(AXIsProcessTrusted()) }

@@ -48,6 +48,14 @@ nonisolated enum PlayerApp: String, CaseIterable, Sendable {
         }
     }
 
+    /// Without a window or a sound: macOS only asks about an app that runs.
+    func launchHidden() async {
+        guard !isRunning, let url else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        (configuration.activates, configuration.hides, configuration.addsToRecentItems) = (false, true, false)
+        _ = try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+    }
+
     @concurrent func send(_ command: Command) async {
         let (eventClass, id) = code(for: command)
         _ = send(event(eventClass, id))
