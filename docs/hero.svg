@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">Dockline</title>
+  <desc id="desc">Dockline, widgets on both sides of the macOS Dock. A Dock with a weather widget on its left and a batteries widget on its right, whose drawer is open above it.</desc>
+  <defs>
+    <linearGradient id="backdrop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17181C"/><stop offset="1" stop-color="#262E47"/></linearGradient>
+    <linearGradient id="curve" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4C8DFF"/><stop offset="1" stop-color="#5FD0F5"/></linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FD0F5" stop-opacity="0.35"/><stop offset="1" stop-color="#5FD0F5" stop-opacity="0"/></linearGradient>
+    <linearGradient id="app0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6EA8FF"/><stop offset="1" stop-color="#2F62E8"/></linearGradient>
+    <linearGradient id="app1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC46B"/><stop offset="1" stop-color="#F08A24"/></linearGradient>
+    <linearGradient id="app2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FE3B0"/><stop offset="1" stop-color="#22A66A"/></linearGradient>
+    <linearGradient id="app3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D7A6FF"/><stop offset="1" stop-color="#8A4BE0"/></linearGradient>
+    <linearGradient id="app4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9BA8"/><stop offset="1" stop-color="#E0415A"/></linearGradient>
+    <linearGradient id="app5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FE3F2"/><stop offset="1" stop-color="#2397B8"/></linearGradient>
+    <linearGradient id="app6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9CDD8"/><stop offset="1" stop-color="#7D8394"/></linearGradient>
+  </defs>
+  <rect width="1200" height="420" rx="28" fill="url(#backdrop)"/>
+<text letter-spacing="-3" x="64" y="128" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="92" font-weight="700" text-anchor="start">Dockline</text>
+<text x="66" y="180" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="30" font-weight="600" text-anchor="start">Widgets on both sides of the Dock.</text>
+<text x="66" y="218" fill="#A9AEBD" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="400" text-anchor="start">Weather, metrics, calendar, batteries and music.</text>
+<rect x="372" y="300" width="456" height="76" rx="22" fill="#FFFFFF" fill-opacity="0.16"/><rect x="372.5" y="300.5" width="455" height="75" rx="21.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.22"/>
+<rect x="385" y="310" width="56" height="56" rx="13.5" fill="url(#app0)"/>
+<rect x="447" y="310" width="56" height="56" rx="13.5" fill="url(#app1)"/>
+<rect x="509" y="310" width="56" height="56" rx="13.5" fill="url(#app2)"/>
+<rect x="571" y="310" width="56" height="56" rx="13.5" fill="url(#app3)"/>
+<rect x="633" y="310" width="56" height="56" rx="13.5" fill="url(#app4)"/>
+<rect x="695" y="310" width="56" height="56" rx="13.5" fill="url(#app5)"/>
+<rect x="757" y="310" width="56" height="56" rx="13.5" fill="url(#app6)"/>
+<rect x="64" y="300" width="292" height="76" rx="20" fill="#1D1E23"/><rect x="64.5" y="300.5" width="291" height="75" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14"/>
+<circle cx="112" cy="330" r="11" fill="#FFB340"/><path d="M88 356h30a10 10 0 0 0 1-20a14 14 0 0 0-26-3a11.5 11.5 0 0 0-5 23z" fill="#E6E8EE"/>
+<text x="142" y="349" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="32" font-weight="700" text-anchor="start">12°</text>
+<path d="M214 352 C225.0 352 225.0 346 236 346 C247.0 346 247.0 334 258 334 C269.0 334 269.0 326 280 326 C291.0 326 291.0 330 302 330 C313.0 330 313.0 342 324 342 C332.0 342 332.0 348 340 348 V364 H214 Z" fill="url(#area)"/><path d="M214 352 C225.0 352 225.0 346 236 346 C247.0 346 247.0 334 258 334 C269.0 334 269.0 326 280 326 C291.0 326 291.0 330 302 330 C313.0 330 313.0 342 324 342 C332.0 342 332.0 348 340 348" fill="none" stroke="url(#curve)" stroke-width="3.5" stroke-linecap="round"/><circle cx="280" cy="326" r="5" fill="#5FD0F5"/>
+<rect x="844" y="300" width="292" height="76" rx="20" fill="#1D1E23"/><rect x="844.5" y="300.5" width="291" height="75" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14"/>
+<text x="862" y="338" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700" text-anchor="start">84 %</text>
+<rect x="862" y="350" width="72" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.16"/><rect x="862" y="350" width="60.5" height="6" rx="3" fill="#5BD06A"/>
+<text x="950" y="338" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700" text-anchor="start">62 %</text>
+<rect x="950" y="350" width="72" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.16"/><rect x="950" y="350" width="44.6" height="6" rx="3" fill="#5BD06A"/>
+<text x="1038" y="338" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="700" text-anchor="start">14 %</text>
+<rect x="1038" y="350" width="72" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.16"/><rect x="1038" y="350" width="10.1" height="6" rx="3" fill="#FF5A52"/>
+<rect x="844" y="60" width="292" height="226" rx="26" fill="#1D1E23"/><rect x="844.5" y="60.5" width="291" height="225" rx="25.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14"/>
+<text x="868" y="110" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" text-anchor="start">MacBook</text>
+<text x="1112" y="110" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" text-anchor="end">84 %</text>
+<rect x="868" y="123" width="244" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.16"/><rect x="868" y="123" width="205.0" height="6" rx="3" fill="#5BD06A"/>
+<text x="868" y="176" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" text-anchor="start">iPhone</text>
+<text x="1112" y="176" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" text-anchor="end">62 %</text>
+<rect x="868" y="189" width="244" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.16"/><rect x="868" y="189" width="151.3" height="6" rx="3" fill="#5BD06A"/>
+<text x="868" y="242" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="600" text-anchor="start">Trackpad</text>
+<text x="1112" y="242" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="700" text-anchor="end">14 %</text>
+<rect x="868" y="255" width="244" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.16"/><rect x="868" y="255" width="34.2" height="6" rx="3" fill="#FF5A52"/>
+</svg>

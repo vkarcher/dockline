@@ -1,0 +1,15 @@
+{
+  "originHash" : "feeac3b344bf60f2565e9e0663375a2a26f7c382d486b49dbc631d0db0d48167",
+  "pins" : [
+    {
+      "identity" : "omnivolt",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/vkarcher/omnivolt.git",
+      "state" : {
+        "revision" : "c16d86e894c858f87ca20b3c9cb5fd3d1855820c",
+        "version" : "0.2.1"
+      }
+    }
+  ],
+  "version" : 3
+}

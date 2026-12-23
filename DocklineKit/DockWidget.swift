@@ -1,0 +1,137 @@
+import CoreGraphics
+import Foundation
+
+/// One of the widgets that can sit beside the Dock.
+public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable, Sendable {
+    case weather, stats, calendar, batteries, music, vpn
+
+    public var id: Self { self }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .weather: "Météo"
+        case .stats: "Mesures"
+        case .calendar: "Calendrier"
+        case .batteries: "Batteries"
+        case .music: "Musique"
+        case .vpn: "VPN"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .weather: "cloud.sun"
+        case .stats: "chart.xyaxis.line"
+        case .calendar: "calendar"
+        case .batteries: "battery.75percent"
+        case .music: "music.note"
+        case .vpn: "globe"
+        }
+    }
+}
+
+/// How much a drawer shows: a glance, then everything, as pages.
+nonisolated enum DrawerLevel: String, CaseIterable, Codable {
+    case glance, full
+
+    /// What a click on the widget leads to, nil when it closes the drawer. A drawer set to open in full skips the glance; the
+    /// others go back and forth, as leaving them is enough to close them.
+    static func afterClick(on current: DrawerLevel?, first: DrawerLevel, levels: [DrawerLevel]) -> DrawerLevel? {
+        guard let current else { return levels.contains(first) ? first : levels.first }
+        return first == .full || levels.count < 2 ? nil : current == .glance ? .full : .glance
+    }
+}
+
+extension DockWidget {
+    /// The batteries and the VPN say everything at a glance.
+    var levels: [DrawerLevel] { [.batteries, .vpn].contains(self) ? [.glance] : DrawerLevel.allCases }
+}
+
+nonisolated enum DockSide: String, CaseIterable, Codable, Identifiable {
+    case left, right
+
+    var id: Self { self }
+    var title: LocalizedStringResource { self == .left ? "Gauche" : "Droite" }
+    var other: DockSide { self == .left ? .right : .left }
+}
+
+nonisolated enum DockWidgetForm: String, CaseIterable, Codable, Identifiable {
+    case compact, full
+
+    var id: Self { self }
+    var title: LocalizedStringResource { self == .compact ? "Compact" : "Complet" }
+}
+
+/// Where one widget sits; the order of the list is the order on screen, from left to right on each side.
+nonisolated struct DockWidgetPlacement: Codable, Equatable, Identifiable {
+    let widget: DockWidget
+    var side: DockSide
+    var form: DockWidgetForm
+    var isShown = true
+
+    var id: DockWidget { widget }
+
+    static let standard: [DockWidgetPlacement] = [
+        .init(widget: .calendar, side: .left, form: .compact),
+        .init(widget: .stats, side: .left, form: .full),
+        .init(widget: .weather, side: .left, form: .compact),
+        .init(widget: .batteries, side: .right, form: .compact),
+        .init(widget: .music, side: .right, form: .full),
+    ]
+
+    /// Not a standard one: it joins the others once an app brings it.
+    static let vpn = DockWidgetPlacement(widget: .vpn, side: .right, form: .compact)
+
+    /// Saved placements completed with the widgets added since they were saved, each widget once.
+    static func completed(_ saved: [DockWidgetPlacement]) -> [DockWidgetPlacement] {
+        var seen: Set<DockWidget> = []
+        return (saved + standard).filter { seen.insert($0.widget).inserted }
+    }
+}
+
+nonisolated enum DockLayout {
+    /// The indices kept when items of these widths share a length: in order, skipping each one that no longer fits.
+    static func fitting(_ widths: [CGFloat], spacing: CGFloat, into length: CGFloat) -> [Int] {
+        var used: CGFloat = 0
+        var kept: [Int] = []
+        for (index, width) in widths.enumerated() {
+            let next = used + (kept.isEmpty ? 0 : spacing) + width
+            guard next <= length else { continue }
+            used = next
+            kept.append(index)
+        }
+        return kept
+    }
+
+    /// Each side in its order; what no longer fits on its own side joins the end of the other when there is room.
+    static func arranged(_ placements: [DockWidgetPlacement], lengths: [DockSide: CGFloat], spacing: CGFloat,
+                         width: (DockWidgetPlacement) -> CGFloat) -> (laidOut: [DockSide: [DockWidgetPlacement]], leftOut: Set<DockWidget>) {
+        var laidOut: [DockSide: [DockWidgetPlacement]] = [:]
+        var homeless: [DockWidgetPlacement] = []
+        for side in DockSide.allCases {
+            let wanted = placements.filter { $0.side == side }
+            let kept = fitting(wanted.map(width), spacing: spacing, into: lengths[side] ?? 0)
+            laidOut[side] = kept.map { wanted[$0] }
+            homeless += wanted.indices.filter { !kept.contains($0) }.map { wanted[$0] }
+        }
+        for placement in homeless {
+            let side = placement.side.other, candidates = (laidOut[side] ?? []) + [placement]
+            if fitting(candidates.map(width), spacing: spacing, into: lengths[side] ?? 0).count == candidates.count { laidOut[side] = candidates }
+        }
+        let placed = Set(laidOut.values.joined().map(\.widget))
+        return (laidOut, Set(placements.map(\.widget)).subtracting(placed))
+    }
+
+    /// Rather than lose a widget, the full ones turn compact, from the end of the side that is short of room.
+    static func fitted(_ wanted: [DockWidgetPlacement], height: CGFloat, lengths: [DockSide: CGFloat])
+        -> (size: DockBarSize, laidOut: [DockSide: [DockWidgetPlacement]], leftOut: Set<DockWidget>) {
+        var placements = wanted
+        while true {
+            let size = DockBarSize(height: height, holding: placements, lengths: lengths)
+            let (laidOut, leftOut) = arranged(placements, lengths: lengths, spacing: DockWidgetMetrics.spacing) { size.width($0.form) }
+            let short = Set(placements.filter { leftOut.contains($0.widget) }.map(\.side))
+            guard let last = placements.lastIndex(where: { $0.form == .full && short.contains($0.side) }) else { return (size, laidOut, leftOut) }
+            placements[last].form = .compact
+        }
+    }
+}

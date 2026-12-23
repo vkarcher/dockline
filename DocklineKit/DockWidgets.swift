@@ -1,0 +1,195 @@
+import AppKit
+import Observation
+
+/// Widgets on the Dock's line, in the free space at its sides, each opening a drawer above it.
+@Observable
+public final class DockWidgets {
+    var placements: [DockWidgetPlacement] {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(placements), forKey: Self.placementsKey)
+            if placements != oldValue { layOut() }
+        }
+    }
+    public let options = DockWidgetOptions()
+    let monitor: Monitor
+    let alerts = StatsAlerts()
+    public let batteries = DeviceBatteries()
+    /// Off, the batteries are neither read nor watched, and their widget is away.
+    public var hasBatteries = false {
+        didSet {
+            guard hasBatteries != oldValue else { return }
+            if hasBatteries {
+                // The alerts need it even while the widgets are off.
+                alerts.start()
+                batteries.onChange = { [weak self] in self?.batteriesDidChange($0) }
+                batteries.start()
+            } else {
+                batteries.stop()
+                batteries.onChange = nil
+            }
+            layOut()
+        }
+    }
+    /// The VPN widget, drawn by the app that carries the kit; nil while that app has none.
+    public var vpn: HostedWidget? {
+        didSet {
+            if vpn != nil, !placements.contains(where: { $0.widget == .vpn }) { placements.append(.vpn) }
+            layOut()
+        }
+    }
+    let music = MusicPlayer()
+    let agenda = CalendarAgenda()
+    let weather = WeatherService()
+    let usages = AppUsages()
+    /// Where a drawer or a widget's menu leads outside the bar.
+    @ObservationIgnored public var openCleaner: (() -> Void)?
+    @ObservationIgnored public var openSettings: () -> Void = {}
+
+    /// The widgets in place on each side, in order; empty while the Dock is away.
+    private(set) var laidOut: [DockSide: [DockWidgetPlacement]] = [:]
+    private(set) var barSize = DockBarSize()
+    /// The placed widgets that found no room beside the Dock.
+    private(set) var leftOut: Set<DockWidget> = []
+
+    @ObservationIgnored let history: StatsHistory
+    @ObservationIgnored private var batteryAlerts = BatteryAlertTracker()
+    @ObservationIgnored private var isStarted = false
+    @ObservationIgnored private lazy var dock = DockObserver { [weak self] in self?.layOut() }
+    @ObservationIgnored private lazy var bars = DockBarController(widgets: self)
+    @ObservationIgnored private var sleepObserver: (any NSObjectProtocol)?
+    @ObservationIgnored private var trust: Task<Void, Never>?
+    @ObservationIgnored private var idleMusic: Task<Void, Never>?
+    private static let placementsKey = "dockWidgets.placements"
+
+    public init(monitor: Monitor, historyFolder: URL) {
+        self.monitor = monitor
+        history = StatsHistory(folder: historyFolder)
+        placements = DockWidgetPlacement.completed(UserDefaults.standard.data(forKey: Self.placementsKey)
+            .flatMap { try? JSONDecoder().decode([DockWidgetPlacement].self, from: $0) } ?? [])
+    }
+
+    public func start() {
+        isStarted = true
+        dock.start()
+        alerts.start()
+        monitor.onSample = { [weak self] in self?.record($0) }
+        sleepObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil,
+                                                                          queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.history.flush() }
+        }
+        agenda.reminders.onPermission = { [alerts] in Task { await alerts.refreshPermission() } }
+        // Emits the current state first, then each change; nothing runs in between.
+        idleMusic = Task { [weak self, music, options] in
+            for await _ in Observations({ options.idleMusic == .keep ? .keep : music.track == nil ? options.idleMusic : .keep }) { self?.layOut() }
+        }
+        // The Dock can only be found once Accessibility is granted; the widgets then appear without a restart.
+        if !Accessibility.shared.isTrusted {
+            trust = Task { [weak self] in
+                await Accessibility.shared.untilTrusted()
+                if !Task.isCancelled { self?.dock.refresh() }
+            }
+        }
+        layOut()
+    }
+
+    public func stop() {
+        isStarted = false
+        trust?.cancel()
+        trust = nil
+        idleMusic?.cancel()
+        idleMusic = nil
+        dock.stop()
+        if let sleepObserver { NSWorkspace.shared.notificationCenter.removeObserver(sleepObserver) }
+        sleepObserver = nil
+        layOut()
+        monitor.onSample = nil
+        history.flush()
+    }
+
+    /// The minutes not written yet would be lost with the process.
+    public func willQuit() { if isStarted { history.flush() } }
+
+    // MARK: - Layout
+
+    func hugsTrailing(_ side: DockSide) -> Bool { dock.geometry.map { DockWidgetMetrics.hugsTrailing(side, in: $0) } ?? (side == .left) }
+
+    private func layOut() {
+        var laidOut: [DockSide: [DockWidgetPlacement]] = [:], leftOut: Set<DockWidget> = []
+        if isStarted, let geometry = dock.geometry {
+            let left = geometry.strip(.left), size: DockBarSize
+            (size, laidOut, leftOut) = DockLayout.fitted(shownPlacements, height: left.height, lengths: [.left: left.width, .right: geometry.strip(.right).width])
+            if size != barSize { barSize = size }
+        }
+        if leftOut != self.leftOut { self.leftOut = leftOut }
+        if laidOut != self.laidOut { self.laidOut = laidOut }
+        bars.update(laidOut, geometry: isStarted ? dock.geometry : nil, descent: dock.descent)
+        visibilityDidChange()
+    }
+
+    /// The desktop comes or goes, and the Dock with it.
+    func desktopDidMove(isSliding: Bool) {
+        guard isSliding != dock.isSliding || !isSliding else { return }
+        dock.isSliding = isSliding
+        dock.refresh()
+    }
+
+    /// The music widget may step back while nothing plays.
+    private var shownPlacements: [DockWidgetPlacement] {
+        placements.filter(\.isShown).compactMap { placement in
+            guard isAvailable(placement.widget) else { return nil }
+            guard placement.widget == .music, music.track == nil else { return placement }
+            switch options.idleMusic {
+            case .keep: return placement
+            case .hide: return nil
+            case .compact:
+                var placement = placement
+                placement.form = .compact
+                return placement
+            }
+        }
+    }
+
+    /// False while the app that carries the kit does not provide it.
+    func isAvailable(_ widget: DockWidget) -> Bool {
+        switch widget {
+        case .batteries: hasBatteries
+        case .vpn: vpn != nil
+        default: true
+        }
+    }
+
+    public func isShown(_ widget: DockWidget) -> Bool { placements.contains { $0.widget == widget && $0.isShown } }
+    public func setShown(_ widget: DockWidget, _ isShown: Bool) { update(widget) { $0.isShown = isShown } }
+
+    func update(_ widget: DockWidget, _ change: (inout DockWidgetPlacement) -> Void) {
+        guard let index = placements.firstIndex(where: { $0.widget == widget }) else { return }
+        change(&placements[index])
+    }
+
+    /// Runs only the sources of placed widgets, and their refreshes only while somebody can see them.
+    func visibilityDidChange() {
+        let placed = isStarted ? Set(placements.filter(\.isShown).map(\.widget)) : []
+        let shown = Set(bars.isInSight ? laidOut.values.joined().map(\.widget) : [])
+        placed.contains(.music) ? music.start() : music.stop()
+        placed.contains(.calendar) ? agenda.start() : agenda.stop()
+        batteries.setShown(shown.contains(.batteries), in: .dock)
+        placed.contains(.weather) ? weather.setShown(shown.contains(.weather)) : weather.stop()
+        monitor.widgetUse = !placed.contains(.stats) ? .none : shown.contains(.stats) ? .shown : .hidden
+    }
+
+    private func batteriesDidChange(_ devices: [DeviceBattery]) {
+        if let completed = options.batteries.completed(with: devices) { options.batteries = completed }
+        for device in options.batteries.arranged(devices) {
+            // Without permission nothing is marked as told, so the alert still comes once it is granted.
+            if alerts.permission == .granted, let alert = batteryAlerts.evaluate(device, options.batteries) {
+                BatteryAlertTracker.notify(alert, device)
+            }
+        }
+    }
+
+    private func record(_ sample: MonitorSample) {
+        guard isShown(.stats) else { return }
+        history.add(StatsRecord(sample))
+        alerts.evaluate(sample)
+    }
+}

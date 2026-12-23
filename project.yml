@@ -1,0 +1,52 @@
+name: Dockline
+options:
+  bundleIdPrefix: com.vkarcher
+  developmentLanguage: fr
+  deploymentTarget:
+    macOS: "27.0"
+packages:
+  DocklineKit:
+    path: .
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    DEVELOPMENT_TEAM: A7Y33JZHW5
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+targets:
+  Dockline:
+    type: application
+    platform: macOS
+    sources: [DocklineApp]
+    dependencies:
+      - package: DocklineKit
+    info:
+      path: DocklineApp/Info.plist
+      properties:
+        CFBundleDisplayName: Dockline
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        NSCalendarsFullAccessUsageDescription: Affiche tes prochains événements à côté du Dock.
+        NSAppleEventsUsageDescription: Affiche la pochette et commande la lecture à côté du Dock.
+        NSAppleMusicUsageDescription: Affiche tes playlists, tes artistes et tes écoutes à côté du Dock.
+        NSLocationUsageDescription: Trouve la météo de l’endroit où tu es.
+        NSLocationWhenInUseUsageDescription: Trouve la météo de l’endroit où tu es.
+    # The hardened runtime refuses these without an entitlement, and in silence.
+    entitlements:
+      path: DocklineApp/Dockline.entitlements
+      properties:
+        com.apple.security.automation.apple-events: true
+        com.apple.security.personal-information.calendars: true
+        com.apple.security.personal-information.location: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vkarcher.dockline

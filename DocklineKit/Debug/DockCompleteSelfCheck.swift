@@ -1,0 +1,150 @@
+#if DEBUG
+import Foundation
+
+/// The pure rules of the drawers' two levels and of what they hold, checked by `--self-check`.
+enum DockCompleteSelfCheck {
+    static func run() {
+        levels()
+        processes()
+        music()
+        batteries()
+        calendar()
+        weather()
+    }
+
+    private static func levels() {
+        let both = DrawerLevel.allCases
+        precondition(DrawerLevel.afterClick(on: nil, first: .glance, levels: both) == .glance, "first click, a glance")
+        precondition(DrawerLevel.afterClick(on: .glance, first: .glance, levels: both) == .full, "second click, everything")
+        precondition(DrawerLevel.afterClick(on: .full, first: .glance, levels: both) == .glance, "third click, the glance again")
+        precondition(DrawerLevel.afterClick(on: nil, first: .full, levels: both) == .full
+                     && DrawerLevel.afterClick(on: .full, first: .full, levels: both) == nil, "set to open in full, then closes")
+        precondition(DrawerLevel.afterClick(on: nil, first: .full, levels: [.glance]) == .glance
+                     && DrawerLevel.afterClick(on: .glance, first: .glance, levels: [.glance]) == nil, "one level opens then closes")
+
+        let placements = [DockWidgetPlacement(widget: .music, side: .left, form: .full), .init(widget: .stats, side: .left, form: .full),
+                          .init(widget: .weather, side: .right, form: .compact), .init(widget: .calendar, side: .left, form: .full)]
+        let width: (DockWidgetPlacement) -> CGFloat = { $0.form == .full ? 280 : 48 }
+        let arranged = DockLayout.arranged(placements, lengths: [.left: 300, .right: 340], spacing: 8, width: width)
+        precondition(arranged.laidOut[.left]?.map(\.widget) == [.music] && arranged.laidOut[.right]?.map(\.widget) == [.weather, .stats], "one crosses")
+        precondition(arranged.leftOut == [.calendar], "no room on either side")
+
+        let tall = DockBarSize(height: 96, holding: placements, lengths: [.left: 1220, .right: 600])
+        precondition(tall.fullWidth == 400 && tall.width(placements.filter { $0.side == .left }) == 1220 && tall.scale(.compact) == 2, "three full widgets share the room")
+        precondition(DockBarSize(height: 24, holding: placements, lengths: [.left: 1220, .right: 600]).fullWidth == 140, "a small Dock has small widgets")
+        precondition(DockBarSize(height: 96, holding: placements, lengths: [.left: 500, .right: 600]).fullWidth == 280, "never narrower than the drawer")
+        let tight = DockLayout.fitted(placements, height: 48, lengths: [.left: 420, .right: 100])
+        precondition(tight.leftOut.isEmpty && tight.laidOut[.left]?.map(\.form) == [.full, .compact, .compact], "compact rather than gone")
+    }
+
+    private static func processes() {
+        // Trimmed from a real `ps -axo pid=,time=,rss=,comm=` on macOS 27.3.
+        let chrome = "/Applications/Google Chrome.app/Contents"
+        let before = ProcessReading.parse(Data("""
+          503 249:58.00 338112 /usr/libexec/mds_stores
+        20040   0:12.00 100 \(chrome)/MacOS/Google Chrome
+        20041   0:01.00 200 \(chrome)/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper
+        broken line
+        """.utf8))
+        precondition(before.count == 3 && before[0].time == 249 * 60 + 58 && before[0].memory == 338112 * 1024, "three columns and a path")
+        let after = [ProcessReading(pid: 20040, time: 14, memory: 1000, path: before[1].path), .init(pid: 20041, time: 3, memory: 2000, path: before[2].path),
+                     .init(pid: 503, time: 5, memory: 1, path: "/usr/bin/other")]
+        let usages = AppUsage.usages(from: before, to: after, elapsed: 2, cores: 4) { ProcessOwner.bundlePath(of: $0.path) ?? $0.path }
+        let browser = usages.first { $0.name == "Google Chrome" }
+        precondition(usages.count == 2 && browser?.cpu == 0.5 && browser?.memory == 3000, "helpers count with their app, over every core")
+        precondition(usages.first { $0.name == "other" }?.cpu == nil, "a pid given again is a new process")
+        precondition(AppUsages.sorted(usages, by: .cpu).first?.name == "Google Chrome"
+                     && AppUsages.sorted(usages, by: .memory, matching: "OTH").map(\.name) == ["other"], "sorted and searched")
+        precondition(AppUsages().state == .reading, "nothing read is not an empty list")
+        func canQuit(_ id: String, _ program: String) -> Bool { AppUsage(id: id, name: id, memory: 0, processes: [999_999: program]).canQuit }
+        precondition(!canQuit("cloudphotod", "/System/Library/PrivateFrameworks/a") && !canQuit("hidden", "") && canQuit("claude", "/Users/a/2.1.356")
+                     && canQuit("/Applications/Safari.app", "/System/Library/Frameworks/WebKit.framework/a"), "a service is told by its program, not its name")
+        let xcode = "/Applications/Xcode.app/Contents"
+        precondition(ProcessOwner.bundlePath(of: "\(xcode)/MacOS/Xcode") != ProcessOwner.bundlePath(of: "\(xcode)/Developer/Applications/Simulator.app/Contents/MacOS/Simulator"), "an app inside another counts as itself")
+        precondition(ProcessOwner.bundlePath(of: "/usr/bin/other") == nil && ProcessOwner.executable(of: getpid()) == Bundle.main.executablePath, "a command belongs to no app")
+    }
+
+    private static func music() {
+        let lines = Lyrics.lines("[ar:Someone]\n[00:17.12] First\n[01:02.5][00:20.00]Twice\n[00:25.00]\nno time")
+        precondition(lines.map(\.time) == [17.12, 20, 25, 62.5] && lines[1].text == "Twice" && lines[2].text.isEmpty, "LRC")
+        precondition(Lyrics.index(at: 10, in: lines) == nil && Lyrics.index(at: 21, in: lines) == 1 && Lyrics.index(at: 500, in: lines) == 3, "line sung")
+        precondition(Lyrics.parse(Data(#"{"instrumental":true,"plainLyrics":null,"syncedLyrics":null}"#.utf8)) == .instrumental, "instrumental")
+        precondition(Lyrics.parse(Data(#"{"instrumental":false,"plainLyrics":"a\nb","syncedLyrics":null}"#.utf8)) == .plain("a\nb"), "untimed words")
+        precondition(Lyrics.parse(Data("[]".utf8)) == nil, "garbage reads as nothing")
+        let track = NowPlaying(app: .music, title: "A & B", artist: "C", album: "", duration: 9000, isPlaying: true, position: 0, date: .now)
+        precondition(LyricsReader.request(track)?.url?.query() == "track_name=A%20%26%20B&artist_name=C", "only what the service accepts leaves")
+        precondition(MusicQueue.parse(Data(#"[{"id":"1::2","title":"A","artist":"B","cover":null},{"id":"1::3","title":"C","artist":"","cover":"/9g="}]"#.utf8))
+                     == [.init(id: "1::2", title: "A", artist: "B"), .init(id: "1::3", title: "C", artist: "", cover: Data([0xFF, 0xD8]))], "up next")
+        let next = QueuedTrack(id: "2", title: "D", artist: "E"), known = QueuedTrack(id: "2", title: "D", artist: "E", cover: Data([1]))
+        precondition(MusicQueue.following(track, in: [.init(id: "1", title: "A & B", artist: "C"), next], known: [known]) == [known]
+                     && MusicQueue.following(track, in: [next], known: []) == [next], "the track playing does not follow itself, covers stay")
+    }
+
+    private static func batteries() {
+        func device(_ id: String, _ level: Int, charging: Bool = false) -> DeviceBattery {
+            DeviceBattery(id: id, name: id, symbol: "", levels: [.init(part: .main, value: level)], isCharging: charging)
+        }
+        var preferences = BatteryPreferences(devices: [.init(id: "b", original: "b", name: "Souris"), .init(id: "a", original: "a", isHidden: true)])
+        precondition(preferences.arranged([device("a", 1), device("c", 2), device("b", 3)]).map(\.name) == ["Souris", "c"], "order, names, hidden, new last")
+        precondition(preferences.completed(with: [device("a", 1)]) == nil && preferences.completed(with: [device("c", 1)])?.devices.count == 3, "new ones join")
+        preferences.warnsWhenLow = true
+        preferences.warnsWhenFull = true
+        var tracker = BatteryAlertTracker()
+        precondition(tracker.evaluate(device("b", 20), preferences) == .low(20) && tracker.evaluate(device("b", 19), preferences) == nil, "low, once")
+        precondition(tracker.evaluate(device("b", 100, charging: true), preferences) == .full
+                     && tracker.evaluate(device("b", 100, charging: true), preferences) == nil && tracker.evaluate(device("b", 10), preferences) == .low(10), "again after a charge")
+        precondition(tracker.evaluate(device("c", 90), preferences) == nil && tracker.evaluate(device("c", 100), preferences) == .full, "a rise is a charge")
+    }
+
+    private static func calendar() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let now = Date(timeIntervalSinceReferenceDate: 86400 * 100 + 9 * 3600 + 30)
+        func event(_ id: String, _ minutes: Double, isAllDay: Bool = false) -> CalendarEvent {
+            CalendarEvent(id: id, title: id, start: now + minutes * 60, end: now + minutes * 60 + 1800, isAllDay: isAllDay, color: .black, location: "", callURL: nil)
+        }
+        precondition(CalendarEvent.countdown(to: now + 42, from: now, calendar: calendar) == "dans 42 s", "seconds in the last minute")
+        func wake(_ starts: Double...) -> Double {
+            CountdownSchedule.wake(after: now, events: starts.map { now + $0..<now + $0 + 1800 }).timeIntervalSince(now)
+        }
+        precondition(wake() == 30 && wake(500, 70) == 10 && wake(-60, 40) == 1 && wake(39.5) == 0.5, "the next minute, then each second")
+        precondition(wake(310) == 10 && wake(-1) == 2 && wake(-1790) == 10, "five minutes before, after the start and at the end")
+        func badge(_ seconds: Double) -> CalendarBadge { CalendarBadge([event("e", seconds / 60)], at: now) }
+        precondition(badge(301) == .day && badge(300) == .event && badge(10) == .countdown(10) && badge(0.4) == .countdown(1), "red, then a countdown")
+        precondition(badge(0) == .start && badge(-3) == .event && badge(-1799) == .event && badge(-1800) == .day, "red until the end only")
+        let bar = CGRect(x: 100, y: 5, width: 394, height: 48), screen = CGRect(x: 0, y: 0, width: 2056, height: 1329)
+        precondition(DockWidgetMetrics.drawerX(over: CGRect(x: 100, y: 5, width: 48, height: 48), bar: bar, screen: screen) == 100
+                     && DockWidgetMetrics.drawerX(over: CGRect(x: 446, y: 5, width: 48, height: 48), bar: bar, screen: screen) == 214, "within the bar")
+        precondition(LargeFile.parse(Data("/a b.dmg   kMDItemPhysicalSize = 5\n/c   kMDItemPhysicalSize = 9\n/d   kMDItemPhysicalSize = (null)\n".utf8))
+                     == [LargeFile(path: "/c", size: 9), LargeFile(path: "/a b.dmg", size: 5)], "Spotlight's lines")
+        precondition(CalendarEvent.urgency(of: now + 240, at: now) == .imminent && CalendarEvent.urgency(of: now + 3600, at: now) == .calm, "urgency")
+        precondition(CalendarEvent.initials("Sara Adams") == "SA" && CalendarEvent.initials("jean.martin@example.com") == "JM", "initials")
+        let days = CalendarBrief.days([event("tomorrow", 1440), event("b", 60), event("a", -10), event("all", 0, isAllDay: true)], from: now, calendar: calendar)
+        precondition(days.map { $0.events.map(\.id) } == [["all", "a", "b"], ["tomorrow"]], "day by day, all day first")
+        let events = [event("late", 3), event("asked", 30), event("other", 60), event("all", 60, isAllDay: true)]
+        precondition(EventReminders.reminders(for: events, all: false, asked: ["asked", "late"], at: now).map(\.delay) == [1500], "five minutes before, never in the past")
+        precondition(EventReminders.reminders(for: events, all: true, asked: [], at: now).count == 2, "every timed event")
+        precondition(URL(string: "https://meet.google.com/abc").flatMap(VideoCall.name) == "Meet" && URL(string: "https://us02web.zoom.us/j/1").flatMap(VideoCall.name) == "Zoom", "service")
+
+        let start = now + 600
+        precondition(CalendarAgenda.opensCall(startingAt: start, lastJoined: nil, at: start) && !CalendarAgenda.opensCall(startingAt: start, lastJoined: now, at: start), "a call joined by hand is not opened again")
+        precondition(!CalendarAgenda.opensCall(startingAt: start, lastJoined: nil, at: start + 90) && CalendarAgenda.opensCall(startingAt: start, lastJoined: now - 7200, at: start), "neither late nor held back by an old call")
+        func call(_ id: String, _ minutes: Double, isAccepted: Bool = true) -> CalendarEvent {
+            CalendarEvent(id: id, title: "Meet", start: now + minutes * 60, end: now + minutes * 60 + 1800, isAllDay: false, color: .black, location: "",
+                          callURL: URL(string: "https://zoom.us/j/1"), isAccepted: isAccepted)
+        }
+        precondition(CalendarEvent.nextCall(in: [event("no call", 1), call("unanswered", 5, isAccepted: false), call("mine", 10)], at: now)?.id == "mine", "an unanswered invitation never opens")
+        precondition(EventReminders.kept(["over", "hidden", "later"], [event("over", -60), event("later", 30)], at: now) == ["hidden", "later"], "a missing event keeps its reminder")
+        precondition(EventReminders.reminders(for: [call("a", 30), call("b", 30), call("c", 40)], all: true, asked: [], at: now).map(\.event.id) == ["a", "c"], "one meeting in two calendars rings once")
+        precondition(EventReminders.body(of: event("a", 30)).contains(CalendarEvent.time(now + 1800)), "the hour, not a delay")
+        precondition(CalendarBrief.today([event("over", -120), event("next", 60), event("tomorrow", 1440), event("all", 0, isAllDay: true)], at: now, calendar: calendar).map(\.id) == ["over", "next"], "the whole day counts")
+    }
+
+    private static func weather() {
+        let hours = (0..<5).map { WeatherReport.Hour(date: Date(timeIntervalSince1970: Double($0) * 3600), temperature: 0, code: 0, isDay: true, rain: 0) }
+        precondition(WeatherReport.hour(at: 0.5, in: hours) == hours[2] && WeatherReport.hour(at: 7, in: hours) == hours[4] && WeatherReport.hour(at: 0, in: []) == nil, "hour under the pointer")
+        let record = StatsRecord(minute: 0, values: [0.5, .nan, 0, 0, 1200, 0, 0, 0, 0.25])
+        precondition(StatsRecord.csv([record]) == "date,cpu,memory,pressure,disk,read,write,down,up,gpu\n1970-01-01T00:00:00Z,0.500,,0.000,0.000,1200,0,0,0,0.250\n", "CSV")
+    }
+}
+#endif

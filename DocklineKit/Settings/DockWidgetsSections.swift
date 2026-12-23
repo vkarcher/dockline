@@ -1,0 +1,212 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// Every choice about the widgets, to place in a form.
+public struct DockWidgetsSections: View {
+    let widgets: DockWidgets
+
+    public init(widgets: DockWidgets) { self.widgets = widgets }
+
+    public var body: some View {
+        DockPlacementSection(widgets: widgets)
+        DockStatsOptions(widgets: widgets)
+        DockAlertsSection(alerts: widgets.alerts)
+        DockCalendarOptions(agenda: widgets.agenda)
+        DockOtherOptions(widgets: widgets)
+    }
+}
+
+/// One row per widget: shown, side, size, and its rank on its side.
+private struct DockPlacementSection: View {
+    @Bindable var widgets: DockWidgets
+
+    var body: some View {
+        Section {
+            ForEach($widgets.placements) { $placement in
+                HStack(spacing: 8) {
+                    let isMissing = !widgets.isAvailable(placement.widget)
+                    Toggle(isOn: $placement.isShown) {
+                        Label {
+                            Text(placement.widget.title)
+                            if isMissing {
+                                Text("À ajouter dans Plugins").font(.callout).foregroundStyle(.secondary)
+                            } else if widgets.leftOut.contains(placement.widget) {
+                                Text("Pas assez de place").font(.callout).foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: placement.widget.symbol).foregroundStyle(.secondary).frame(width: 22)
+                        }
+                    }
+                    .toggleStyle(.checkbox).disabled(isMissing)
+                    Spacer(minLength: 8)
+                    Group {
+                        Picker("Taille", selection: $placement.form) { ForEach(DockWidgetForm.allCases) { Text($0.title).tag($0) } }
+                        Picker("Côté", selection: $placement.side) { ForEach(DockSide.allCases) { Text($0.title).tag($0) } }
+                    }
+                    .labelsHidden().fixedSize()
+                    ReorderButtons(items: $widgets.placements, id: placement.id)
+                }
+            }
+        } header: {
+            Text("Widgets")
+        } footer: {
+            Text("De haut en bas ici, de gauche à droite à côté du Dock. Un widget qui ne tient pas passe de l’autre côté. Clic droit sur un widget pour ses propres choix.")
+        }
+    }
+}
+
+private struct DockStatsOptions: View {
+    let widgets: DockWidgets
+    @State private var exportFailed = false
+
+    var body: some View {
+        @Bindable var options = widgets.options
+        Section("Mesures") {
+            Picker("Mesure affichée", selection: $options.graphed) {
+                ForEach(StatsRecord.Field.graphable, id: \.self) { Text($0.title).tag($0) }
+            }
+            Picker(selection: $options.secondGraphed) {
+                Text("Aucune").tag(StatsRecord.Field?.none)
+                ForEach(StatsRecord.Field.graphable, id: \.self) { Text($0.title).tag(StatsRecord.Field?.some($0)) }
+            } label: {
+                Text("Deuxième mesure")
+                Text("Sur un Dock assez haut pour les graphiques.")
+            }
+            Picker("Durée du graphique", selection: $options.graphSeconds) {
+                Text("30 s").tag(30)
+                Text("1 min").tag(60)
+            }
+            Toggle("Afficher le nom de la mesure", isOn: $options.showsLabel)
+            LabeledContent {
+                Menu("Exporter en CSV…") {
+                    ForEach(StatsRange.allCases) { range in Button { export(range) } label: { Text(range.title) } }
+                }
+                .fixedSize()
+            } label: {
+                Text("Historique")
+                if exportFailed { Text("L’export n’a pas pu être écrit. Choisis un autre dossier.") } else { Text("Une ligne par minute, gardée trente jours sur ce Mac.") }
+            }
+        }
+    }
+}
+
+private extension DockStatsOptions {
+    func export(_ range: StatsRange) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = String(localized: "Mesures \(Date.now.formatted(.iso8601.year().month().day())).csv")
+        panel.allowedContentTypes = [.commaSeparatedText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            let data = Data(StatsRecord.csv(await widgets.history.minutes(over: range)).utf8)
+            do {
+                try data.write(to: url, options: .atomic)
+                exportFailed = false
+            } catch { exportFailed = true }
+        }
+    }
+}
+
+private struct DockAlertsSection: View {
+    @Bindable var alerts: StatsAlerts
+
+    var body: some View {
+        Section("Alertes") {
+            ForEach($alerts.rules) { $rule in
+                HStack {
+                    Toggle(isOn: $rule.isOn) {
+                        Text(rule.subject.label)
+                        Text(rule.holdSeconds > 0 ? "Pendant \(Int(rule.holdSeconds)) s" : "Dès que le seuil est passé")
+                    }
+                    .toggleStyle(.checkbox)
+                    Spacer()
+                    Stepper(value: $rule.threshold, in: 0.5...0.95, step: 0.05) {
+                        Text(verbatim: "> \(MetricFormat.percent(rule.threshold))").monospacedDigit()
+                    }
+                    .fixedSize()
+                }
+            }
+            LabeledContent("Notifications") {
+                switch alerts.permission {
+                case .granted: GrantedStatus()
+                case .denied: Text("Refusées dans Réglages Système").foregroundStyle(.secondary)
+                case .notAsked, .unknown: Button("Autoriser…") { Task { await alerts.requestPermission() } }
+                }
+            }
+        }
+        .task { await alerts.refreshPermission() }
+    }
+}
+
+private struct DockOtherOptions: View {
+    let widgets: DockWidgets
+
+    var body: some View {
+        @Bindable var options = widgets.options
+        @Bindable var music = widgets.music
+        Section("Musique") {
+            LabeledContent {
+                switch widgets.music.permission {
+                case .granted: GrantedStatus()
+                case .denied: Button("Ouvrir Réglages Système…") { PrivacySettings.automation.open() }
+                case .notAsked: Button("Autoriser l’accès…") { widgets.music.requestPermission() }
+                case .notRunning: Text("Ouvre Musique ou Spotify").foregroundStyle(.secondary)
+                }
+            } label: {
+                Text("Pochette et commandes")
+                Text("Musique ou Spotify, celui qui joue.")
+            }
+            LabeledContent {
+                if !music.readsLibrary {
+                    Button("Autoriser l’accès…") { music.readsLibrary = true }
+                } else {
+                    switch music.library.state {
+                    case .loaded: GrantedStatus()
+                    case .unreadable: Button("Ouvrir Réglages Système…") { PrivacySettings.mediaLibrary.open() }
+                    case .idle, .loading: ProgressView().controlSize(.small)
+                    }
+                }
+            } label: {
+                Text("Playlists, artistes et écoutes")
+                Text("La bibliothèque de Musique, lue sur ce Mac seulement.")
+            }
+            // Only reading it tells whether macOS allows it.
+            .task(id: music.readsLibrary && music.library.state == .idle) { if music.readsLibrary { await music.library.load() } }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                if music.library.state == .unreadable { Task { await music.library.load() } }
+            }
+            .onDisappear { music.library.close() }
+            Picker("Quand rien ne joue", selection: $options.idleMusic) { ForEach(IdleMusic.allCases) { Text($0.title).tag($0) } }
+            Toggle(isOn: Binding(get: { options.firstLevel(of: .music) == .glance }, set: { options.setFirstLevel($0 ? .glance : .full, of: .music) })) {
+                Text("Commencer par le lecteur et les paroles")
+                Text("Sinon, le premier clic ouvre la file d’attente et les playlists.")
+            }
+            Toggle(isOn: $music.fetchesLyrics) {
+                Text("Paroles")
+                Text("LRCLIB reçoit le titre, l’artiste, l’album et la durée du morceau, seulement tiroir ouvert.")
+            }
+        }
+        Section {
+            if let place = widgets.weather.place { LabeledContent("Ville", value: place.name) }
+            CitySearch(weather: widgets.weather)
+        } header: {
+            Text("Météo")
+        } footer: {
+            Text("Seule une position arrondie à 10 km part chez Open-Meteo.")
+        }
+    }
+}
+
+private extension StatsAlertRule.Subject {
+    var label: LocalizedStringResource {
+        switch self {
+        case .cpu: "Processeur"
+        case .memory: "Mémoire"
+        case .disk: "Disque"
+        }
+    }
+}
+
+#Preview {
+    Form { DockWidgetsSections(widgets: DockWidgets(monitor: Monitor(), historyFolder: .temporaryDirectory)) }
+        .formStyle(.grouped).frame(width: 600, height: 800)
+}
