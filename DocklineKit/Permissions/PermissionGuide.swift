@@ -35,24 +35,24 @@ public final class PermissionGuide {
             if current === panel { current = nil }
         }
         var ticks = 0, wasInFront = false
-        // The window is followed at each frame, the access read once a second: reading it can cost a refusal in the system log.
+        // The panel follows the window by itself; here, whether there is one, and once a second whether the access came.
         while card.outcome == nil {
-            if ticks % 30 == 0, await isGranted() {
+            if ticks % 10 == 0, await isGranted() {
                 card.isGranted = true
+                panel.follow(SystemSettingsWindow.current)
                 try? await Task.sleep(for: .seconds(1.2))
                 return .granted
             }
-            if let settings = SystemSettingsWindow.current {
+            panel.follow(SystemSettingsWindow.current)
+            if let settings = panel.settings {
                 if settings.isInFront { wasInFront = true }
-                panel.follow(settings)
-            } else {
-                panel.orderOut(nil)
-                if wasInFront ? !SystemSettingsWindow.isRunning : ticks > 600 { return await isGranted() ? .granted : .stopped }
+            } else if wasInFront ? !SystemSettingsWindow.isRunning : ticks > 200 {
+                return await isGranted() ? .granted : .stopped
             }
             // The owner came back to the app: the guide is over, whatever the answer.
             if wasInFront, NSApp.isActive { return await isGranted() ? .granted : .stopped }
             ticks += 1
-            do { try await Task.sleep(for: .milliseconds(33)) } catch { return .stopped }
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return .stopped }
         }
         return card.outcome ?? .stopped
     }
@@ -60,26 +60,39 @@ public final class PermissionGuide {
 
 /// Where the window of System Settings is. Its bounds are readable without any access.
 struct SystemSettingsWindow {
+    private let app: NSRunningApplication
+    private let id: CGWindowID
     /// AppKit coordinates.
     let frame: CGRect
+
     /// Another app covers it otherwise, and the card would float over that one.
-    let isInFront: Bool
+    var isInFront: Bool { app.isActive }
 
     private static var app: NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences").first }
 
     static var isRunning: Bool { app != nil }
 
+    /// Searched among every window on screen.
     static var current: SystemSettingsWindow? {
-        guard let app, let screen = NSScreen.screens.first,
-              let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] else { return nil }
-        let frames = windows.compactMap { window -> CGRect? in
-            guard window[kCGWindowOwnerPID] as? pid_t == app.processIdentifier, window[kCGWindowLayer] as? Int == 0,
-                  let bounds = window[kCGWindowBounds] as? NSDictionary else { return nil }
-            return CGRect(dictionaryRepresentation: bounds)
-        }
+        guard let app, let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] else { return nil }
+        let found = windows.compactMap { SystemSettingsWindow(app: app, description: $0) }
         // The largest: a sheet or a popover is a window of its own.
-        guard let frame = frames.max(by: { $0.width * $0.height < $1.width * $1.height }), frame.height > 200 else { return nil }
-        return SystemSettingsWindow(frame: CGRect(x: frame.minX, y: screen.frame.maxY - frame.maxY, width: frame.width, height: frame.height),
-                                    isInFront: app.isActive)
+        return found.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }.flatMap { $0.frame.height > 200 ? $0 : nil }
+    }
+
+    /// The same window now, read alone: cheap enough for each frame. Nil once it left the screen.
+    var updated: SystemSettingsWindow? {
+        guard let description = (CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[CFString: Any]])?.first,
+              description[kCGWindowIsOnscreen] as? Bool == true else { return nil }
+        return SystemSettingsWindow(app: app, description: description)
+    }
+
+    private init?(app: NSRunningApplication, description: [CFString: Any]) {
+        guard description[kCGWindowOwnerPID] as? pid_t == app.processIdentifier, description[kCGWindowLayer] as? Int == 0,
+              let id = description[kCGWindowNumber] as? CGWindowID, let bounds = description[kCGWindowBounds] as? NSDictionary,
+              let frame = CGRect(dictionaryRepresentation: bounds), let screen = NSScreen.screens.first else { return nil }
+        self.app = app
+        self.id = id
+        self.frame = CGRect(x: frame.minX, y: screen.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
     }
 }

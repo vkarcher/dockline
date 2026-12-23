@@ -30,10 +30,16 @@ nonisolated extension GuidePlacement {
     }
 }
 
-/// Never becomes key: System Settings keeps the keyboard, and its list stays ready for the drop.
+/// Never becomes key: System Settings keeps the keyboard.
 final class PermissionGuidePanel: NSPanel {
     let card: PermissionCard
-    private var arrival = Date.distantPast
+    /// The window to stay beside, read again at each frame.
+    private(set) var settings: SystemSettingsWindow?
+    private var size = CGSize.zero
+    private var link: CADisplayLink?
+    /// How far the card still is from its place: it glides there, and keeps up with the window meanwhile.
+    private var drift = CGVector.zero
+    private var hasArrived = false
 
     init(card: PermissionCard) {
         self.card = card
@@ -42,43 +48,58 @@ final class PermissionGuidePanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hidesOnDeactivate = false
+        alphaValue = 0
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         contentView = FirstMouseHostingView(rootView: PermissionCardView(card: card))
+        link = NSScreen.main?.displayLink(target: self, selector: #selector(step))
+        link?.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link?.add(to: .main, forMode: .common)
+    }
+
+    /// The link holds the panel until then.
+    override func close() {
+        link?.invalidate()
+        super.close()
     }
 
     override var canBecomeKey: Bool { false }
 
-    func follow(_ settings: SystemSettingsWindow) {
-        guard settings.isInFront else { return orderOut(nil) }
-        let size = contentView?.fittingSize ?? .zero
+    func follow(_ window: SystemSettingsWindow?) {
+        settings = window
+        // Laying the card out again at each frame would cost more than moving it.
+        size = contentView?.fittingSize ?? .zero
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        settings = settings?.updated
+        guard let settings, settings.isInFront else {
+            if isVisible { orderOut(nil) }
+            return
+        }
         let screen = NSScreen.screens.max { area($0.frame, settings.frame) < area($1.frame, settings.frame) }
         guard size != .zero, let screen else { return }
         let placement = GuidePlacement(card: size, settings: settings.frame, screen: screen.visibleFrame)
-        if card.arrow != placement.arrow { card.arrow = placement.arrow }
-        let target = CGRect(origin: placement.origin, size: size)
-        if arrival == .distantPast {
-            fly(to: target)
-        } else if Date.now >= arrival {
-            if frame != target { setFrame(target, display: true) }
-            if !isVisible { orderFrontRegardless() }
+        let decay = exp(-(link.targetTimestamp - link.timestamp) / 0.09)
+        drift = CGVector(dx: drift.dx * decay, dy: drift.dy * decay)
+        if !hasArrived {
+            hasArrived = true
+            // From the button that was clicked, so the eye follows the card to the list.
+            let pointer = NSEvent.mouseLocation
+            glide(from: CGPoint(x: pointer.x - size.width / 2, y: pointer.y - size.height / 2), to: placement.origin)
+            NSAnimationContext.runAnimationGroup { $0.duration = 0.25; animator().alphaValue = 1 }
+        } else if card.arrow != placement.arrow {
+            glide(from: frame.origin, to: placement.origin)
         }
+        if card.arrow != placement.arrow { card.arrow = placement.arrow }
+        let target = CGRect(origin: CGPoint(x: placement.origin.x + drift.dx, y: placement.origin.y + drift.dy), size: size)
+        if frame.size != size { setFrame(target, display: true) } else if frame.origin != target.origin { setFrameOrigin(target.origin) }
+        if !isVisible { orderFrontRegardless() }
     }
 
-    /// The first time, the card leaves from the button that was clicked, so the eye follows it to the list.
-    private func fly(to target: CGRect) {
-        let reducesMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let pointer = NSEvent.mouseLocation, duration = 0.5
-        arrival = .now + duration
-        setFrame(reducesMotion ? target : target.offsetBy(dx: pointer.x - target.midX, dy: pointer.y - target.midY), display: true)
-        alphaValue = 0
-        orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = duration
-            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.3, 1)
-            animator().setFrame(target, display: true)
-            animator().alphaValue = 1
-        }
+    private func glide(from origin: CGPoint, to place: CGPoint) {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return drift = .zero }
+        drift = CGVector(dx: origin.x - place.x, dy: origin.y - place.y)
     }
 
     private func area(_ first: CGRect, _ second: CGRect) -> CGFloat {
