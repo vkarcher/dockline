@@ -48,11 +48,15 @@ struct PermissionCardView: View {
         if card.isGranted { return String(localized: "C’est autorisé") }
         // macOS 27.3 opens the page above this list, whatever the address.
         if card.list == .allFiles { return String(localized: "Active \(HostApp.name) dans « Accès complet au disque »") }
+        // This list has no switch since macOS 27.3: an app in it is allowed.
+        if card.list == .accessibility { return String(localized: "Ajoute \(HostApp.name) avec le bouton +") }
         return String(localized: "Active \(HostApp.name) dans la liste")
     }
 
     private var detail: String? {
-        card.list.acceptsApps && !card.isGranted ? String(localized: "Absente ? Ajoute-la avec le bouton +.") : nil
+        guard card.list.acceptsApps, !card.isGranted else { return nil }
+        return card.list == .accessibility ? String(localized: "Dans « Demande récente », ou avec « Choisir une app… ».")
+            : String(localized: "Absente ? Ajoute-la avec le bouton +.")
     }
 }
 

@@ -7,7 +7,7 @@ enum PermissionRenders {
         VStack(spacing: 16) {
             PermissionCardView(card: PermissionCard(list: .allFiles, offersSkip: true))
             PermissionCardView(card: PermissionCard(list: .allFiles, offersSkip: false))
-            PermissionCardView(card: PermissionCard(list: .calendars, offersSkip: false))
+            PermissionCardView(card: PermissionCard(list: .accessibility, offersSkip: false))
             PermissionCardView(card: granted)
         }
         .padding(24).environment(\.drawsFlatSurfaces, true)

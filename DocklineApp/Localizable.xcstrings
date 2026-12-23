@@ -108,6 +108,9 @@
     "Afficher les paroles" : {
 
     },
+    "Ajoute %@ avec le bouton +" : {
+
+    },
     "Ajouter aux favoris" : {
 
     },
@@ -301,6 +304,9 @@
 
     },
     "D’après la bibliothèque de ce Mac" : {
+
+    },
+    "Dans « Demande récente », ou avec « Choisir une app… »." : {
 
     },
     "dans %lld h" : {
