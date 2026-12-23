@@ -93,7 +93,7 @@ Some readings go through private macOS interfaces, so Dockline cannot be on the 
 ## Use the widgets in your app
 
 ```swift
-.package(url: "https://github.com/vkarcher/dockline.git", exact: "0.2.3")   // product: DocklineKit
+.package(url: "https://github.com/vkarcher/dockline.git", exact: "0.2.4")   // product: DocklineKit
 ```
 
 The library holds:

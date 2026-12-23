@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Where the card goes around the window of System Settings.
 nonisolated struct GuidePlacement: Equatable {
-    enum Side: CaseIterable { case below, right, left, above, inside }
+    enum Side { case below, right, left, inside }
 
     let origin: CGPoint
     let side: Side
@@ -14,7 +14,6 @@ nonisolated struct GuidePlacement: Equatable {
         case .below, .inside: "arrow.up"
         case .right: "arrow.left"
         case .left: "arrow.right"
-        case .above: "arrow.down"
         }
     }
 }
@@ -25,10 +24,11 @@ nonisolated extension GuidePlacement {
     private static let sidebar: CGFloat = 215
 
     /// The side it is on as long as the card fits there, else the one with the most room, else over the foot of the window.
+    /// Never above it.
     init(card: CGSize, settings: CGRect, screen: CGRect, current: Side = .below) {
         let gap = Self.gap
         let room: [Side: CGFloat] = [
-            .below: settings.minY - screen.minY - card.height, .above: screen.maxY - settings.maxY - card.height,
+            .below: settings.minY - screen.minY - card.height,
             .right: screen.maxX - settings.maxX - card.width, .left: settings.minX - screen.minX - card.width,
         ].filter { $0.value >= gap }
         side = room[current] != nil ? current : room.max { $0.value < $1.value }?.key ?? .inside
@@ -38,7 +38,6 @@ nonisolated extension GuidePlacement {
         let beside = min(max(settings.midY - card.height / 2, lowest), highest)
         origin = switch side {
         case .below: CGPoint(x: centered, y: settings.minY - gap - card.height)
-        case .above: CGPoint(x: centered, y: settings.maxY + gap)
         case .right: CGPoint(x: settings.maxX + gap, y: beside)
         case .left: CGPoint(x: settings.minX - gap - card.width, y: beside)
         case .inside: CGPoint(x: centered, y: min(max(settings.minY + gap, lowest), highest))
