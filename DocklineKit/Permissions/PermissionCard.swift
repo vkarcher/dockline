@@ -44,19 +44,29 @@ struct PermissionCardView: View {
         .modifier(DockSurface(radius: 22))
     }
 
-    private var title: String {
-        if card.isGranted { return String(localized: "C’est autorisé") }
-        // macOS 27.3 opens the page above this list, whatever the address.
-        if card.list == .allFiles { return String(localized: "Active \(HostApp.name) dans « Accès complet au disque »") }
-        // This list has no switch since macOS 27.3: an app in it is allowed.
-        if card.list == .accessibility { return String(localized: "Ajoute \(HostApp.name) avec le bouton +") }
-        return String(localized: "Active \(HostApp.name) dans la liste")
-    }
+    private var title: String { card.isGranted ? String(localized: "C’est autorisé") : card.list.guidance.title }
 
-    private var detail: String? {
-        guard card.list.acceptsApps, !card.isGranted else { return nil }
-        return card.list == .accessibility ? String(localized: "Dans « Demande récente », ou avec « Choisir une app… ».")
-            : String(localized: "Absente ? Ajoute-la avec le bouton +.")
+    private var detail: String? { card.isGranted ? nil : card.list.guidance.detail }
+}
+
+private extension PrivacySettings {
+    /// What to do on the page, as macOS 27.3 draws it: no two are alike.
+    var guidance: (title: String, detail: String) {
+        let app = HostApp.name
+        let isMissing = String(localized: "Absente ? Ajoute-la avec le bouton +.")
+        return switch self {
+        // No switch in this list: an app in it is allowed.
+        case .accessibility: (String(localized: "Ajoute \(app) avec le bouton +"), String(localized: "Dans « Demande récente », ou avec « Choisir une app… »."))
+        // The address stops at the page above the list.
+        case .allFiles: (String(localized: "Ouvre « Accès complet au disque »"), String(localized: "Puis active \(app), ou ajoute-la avec le bouton +."))
+        case .automation: (String(localized: "Déplie \(app), puis active Musique"), String(localized: "Ou Spotify, si tu l’utilises."))
+        case .calendars: (String(localized: "Active \(app)"), String(localized: "Dans « Options… », choisis l’accès complet."))
+        case .screenRecording: (String(localized: "Active \(app) dans la première liste"), isMissing)
+        case .audioCapture: (String(localized: "Active \(app) dans la deuxième liste"), String(localized: "Plus bas : « Enregistrement des sons du système uniquement »."))
+        case .mediaLibrary: (String(localized: "Active \(app) dans la liste"), isMissing)
+        case .location: (String(localized: "Active \(app) dans la liste"), String(localized: "Et « Service de localisation », en haut, s’il est coupé."))
+        case .notifications: (String(localized: "Active « Autoriser les notifications »"), String(localized: "Le premier interrupteur, en haut de la page."))
+        }
     }
 }
 

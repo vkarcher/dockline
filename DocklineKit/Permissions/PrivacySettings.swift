@@ -4,13 +4,10 @@ import EventKit
 import UserNotifications
 
 /// The lists of System Settings where an access is given.
-public enum PrivacySettings: String {
+public enum PrivacySettings: String, CaseIterable {
     case accessibility = "Privacy_Accessibility", allFiles = "Privacy_AllFiles", automation = "Privacy_Automation"
     case calendars = "Privacy_Calendars", screenRecording = "Privacy_ScreenCapture", audioCapture = "Privacy_AudioCapture"
     case mediaLibrary = "Privacy_Media", location = "Privacy_LocationServices", notifications
-
-    /// These lists have a « + »; the others show an app once it has asked.
-    var acceptsApps: Bool { [.accessibility, .allFiles, .screenRecording].contains(self) }
 
     var url: URL? {
         self == .notifications

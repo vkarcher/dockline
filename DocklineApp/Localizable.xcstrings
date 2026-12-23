@@ -90,10 +90,19 @@
     "Accessibilité" : {
 
     },
-    "Active %@ dans « Accès complet au disque »" : {
+    "Active « Autoriser les notifications »" : {
+
+    },
+    "Active %@" : {
+
+    },
+    "Active %@ dans la deuxième liste" : {
 
     },
     "Active %@ dans la liste" : {
+
+    },
+    "Active %@ dans la première liste" : {
 
     },
     "Afficher %@" : {
@@ -309,6 +318,9 @@
     "Dans « Demande récente », ou avec « Choisir une app… »." : {
 
     },
+    "Dans « Options… », choisis l’accès complet." : {
+
+    },
     "dans %lld h" : {
 
     },
@@ -341,6 +353,9 @@
 
     },
     "demain, %@" : {
+
+    },
+    "Déplie %@, puis active Musique" : {
 
     },
     "Dès que le seuil est passé" : {
@@ -386,6 +401,9 @@
 
     },
     "Envoi" : {
+
+    },
+    "Et « Service de localisation », en haut, s’il est coupé." : {
 
     },
     "Exporter en CSV…" : {
@@ -449,6 +467,9 @@
 
     },
     "Le plus déchargé" : {
+
+    },
+    "Le premier interrupteur, en haut de la page." : {
 
     },
     "Le réduire" : {
@@ -574,6 +595,12 @@
     "Orage" : {
 
     },
+    "Ou Spotify, si tu l’utilises." : {
+
+    },
+    "Ouvre « Accès complet au disque »" : {
+
+    },
     "Ouvre Musique ou Spotify" : {
 
     },
@@ -643,6 +670,9 @@
     "Pluie verglaçante" : {
 
     },
+    "Plus bas : « Enregistrement des sons du système uniquement »." : {
+
+    },
     "Plus que %lld %% de batterie." : {
 
     },
@@ -695,6 +725,9 @@
           }
         }
       }
+    },
+    "Puis active %@, ou ajoute-la avec le bouton +." : {
+
     },
     "Quand rien ne joue" : {
 

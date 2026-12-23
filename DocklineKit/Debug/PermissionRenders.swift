@@ -1,13 +1,11 @@
 #if DEBUG
 import SwiftUI
 
-/// The guide's card in each of its states.
+/// The guide's card for each list, then once granted.
 enum PermissionRenders {
     static var cards: some View {
         VStack(spacing: 16) {
-            PermissionCardView(card: PermissionCard(list: .allFiles, offersSkip: true))
-            PermissionCardView(card: PermissionCard(list: .allFiles, offersSkip: false))
-            PermissionCardView(card: PermissionCard(list: .accessibility, offersSkip: false))
+            ForEach(PrivacySettings.allCases, id: \.self) { PermissionCardView(card: PermissionCard(list: $0, offersSkip: $0 == .allFiles)) }
             PermissionCardView(card: granted)
         }
         .padding(24).environment(\.drawsFlatSurfaces, true)
