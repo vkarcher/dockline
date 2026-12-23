@@ -143,10 +143,14 @@ enum DockCompleteSelfCheck {
 
     private static func permissions() {
         let screen = CGRect(x: 0, y: 0, width: 1512, height: 944), card = CGSize(width: 330, height: 130)
-        func place(_ settings: CGRect) -> GuidePlacement { GuidePlacement(card: card, settings: settings, screen: screen) }
-        precondition(place(CGRect(x: 100, y: 300, width: 715, height: 600)) == .init(origin: CGPoint(x: 400, y: 160), arrow: "arrow.up"), "under the list")
-        precondition(place(CGRect(x: 0, y: 0, width: 715, height: 940)).arrow == "arrow.left", "no room below: at the right")
-        precondition(place(CGRect(x: 790, y: 0, width: 715, height: 940)).arrow == "arrow.right", "no room at the right: at the left")
+        func place(_ settings: CGRect, from current: GuidePlacement.Side = .below) -> GuidePlacement {
+            GuidePlacement(card: card, settings: settings, screen: screen, current: current)
+        }
+        precondition(place(CGRect(x: 100, y: 300, width: 715, height: 600)) == .init(origin: CGPoint(x: 400, y: 160), side: .below), "under the list")
+        precondition(place(CGRect(x: 0, y: 0, width: 715, height: 940)).side == .right, "no room below: at the right")
+        precondition(place(CGRect(x: 790, y: 0, width: 715, height: 940)).side == .left, "at the right of the screen: at the left")
+        precondition(place(CGRect(x: 400, y: 0, width: 715, height: 600)).side == .above, "no room below nor aside: above")
+        precondition(place(CGRect(x: 400, y: 160, width: 715, height: 600), from: .left).side == .left, "it stays on its side while it fits")
         precondition(screen.contains(CGRect(origin: place(CGRect(x: 0, y: 0, width: 1512, height: 944)).origin, size: card)), "always on screen")
         precondition(PrivacySettings.notifications.url != nil && PrivacySettings.allFiles.url?.query() == "Privacy_AllFiles", "the right list")
     }

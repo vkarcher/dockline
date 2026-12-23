@@ -1,10 +1,22 @@
 import AppKit
 import SwiftUI
 
-/// Where the card goes around the window of System Settings, and the way its arrow points.
+/// Where the card goes around the window of System Settings.
 nonisolated struct GuidePlacement: Equatable {
+    enum Side: CaseIterable { case below, right, left, above, inside }
+
     let origin: CGPoint
-    let arrow: String
+    let side: Side
+
+    /// The way the arrow of the card points.
+    var arrow: String {
+        switch side {
+        case .below, .inside: "arrow.up"
+        case .right: "arrow.left"
+        case .left: "arrow.right"
+        case .above: "arrow.down"
+        }
+    }
 }
 
 nonisolated extension GuidePlacement {
@@ -12,20 +24,24 @@ nonisolated extension GuidePlacement {
     /// The lists are at the right of this sidebar.
     private static let sidebar: CGFloat = 215
 
-    /// Below the list, else beside the window, else over its foot.
-    init(card: CGSize, settings: CGRect, screen: CGRect) {
-        let lowest = screen.minY + Self.gap, highest = max(lowest, screen.maxY - card.height - Self.gap)
-        let leftmost = screen.minX + Self.gap, rightmost = max(leftmost, screen.maxX - card.width - Self.gap)
+    /// The side it is on as long as the card fits there, else the one with the most room, else over the foot of the window.
+    init(card: CGSize, settings: CGRect, screen: CGRect, current: Side = .below) {
+        let gap = Self.gap
+        let room: [Side: CGFloat] = [
+            .below: settings.minY - screen.minY - card.height, .above: screen.maxY - settings.maxY - card.height,
+            .right: screen.maxX - settings.maxX - card.width, .left: settings.minX - screen.minX - card.width,
+        ].filter { $0.value >= gap }
+        side = room[current] != nil ? current : room.max { $0.value < $1.value }?.key ?? .inside
+        let lowest = screen.minY + gap, highest = max(lowest, screen.maxY - card.height - gap)
+        let leftmost = screen.minX + gap, rightmost = max(leftmost, screen.maxX - card.width - gap)
         let centered = min(max(settings.minX + (settings.width + Self.sidebar - card.width) / 2, leftmost), rightmost)
         let beside = min(max(settings.midY - card.height / 2, lowest), highest)
-        if settings.minY - Self.gap - card.height >= screen.minY {
-            (origin, arrow) = (CGPoint(x: centered, y: settings.minY - Self.gap - card.height), "arrow.up")
-        } else if settings.maxX + Self.gap + card.width <= screen.maxX {
-            (origin, arrow) = (CGPoint(x: settings.maxX + Self.gap, y: beside), "arrow.left")
-        } else if settings.minX - Self.gap - card.width >= screen.minX {
-            (origin, arrow) = (CGPoint(x: settings.minX - Self.gap - card.width, y: beside), "arrow.right")
-        } else {
-            (origin, arrow) = (CGPoint(x: centered, y: min(max(settings.minY + Self.gap, lowest), highest)), "arrow.up")
+        origin = switch side {
+        case .below: CGPoint(x: centered, y: settings.minY - gap - card.height)
+        case .above: CGPoint(x: centered, y: settings.maxY + gap)
+        case .right: CGPoint(x: settings.maxX + gap, y: beside)
+        case .left: CGPoint(x: settings.minX - gap - card.width, y: beside)
+        case .inside: CGPoint(x: centered, y: min(max(settings.minY + gap, lowest), highest))
         }
     }
 }
@@ -40,6 +56,7 @@ final class PermissionGuidePanel: NSPanel {
     /// How far the card still is from its place: it glides there, and keeps up with the window meanwhile.
     private var drift = CGVector.zero
     private var hasArrived = false
+    private var side = GuidePlacement.Side.below
 
     init(card: PermissionCard) {
         self.card = card
@@ -79,7 +96,7 @@ final class PermissionGuidePanel: NSPanel {
         }
         let screen = NSScreen.screens.max { area($0.frame, settings.frame) < area($1.frame, settings.frame) }
         guard size != .zero, let screen else { return }
-        let placement = GuidePlacement(card: size, settings: settings.frame, screen: screen.visibleFrame)
+        let placement = GuidePlacement(card: size, settings: settings.frame, screen: screen.visibleFrame, current: side)
         let decay = exp(-(link.targetTimestamp - link.timestamp) / 0.09)
         drift = CGVector(dx: drift.dx * decay, dy: drift.dy * decay)
         if !hasArrived {
@@ -88,9 +105,10 @@ final class PermissionGuidePanel: NSPanel {
             let pointer = NSEvent.mouseLocation
             glide(from: CGPoint(x: pointer.x - size.width / 2, y: pointer.y - size.height / 2), to: placement.origin)
             NSAnimationContext.runAnimationGroup { $0.duration = 0.25; animator().alphaValue = 1 }
-        } else if card.arrow != placement.arrow {
+        } else if side != placement.side {
             glide(from: frame.origin, to: placement.origin)
         }
+        side = placement.side
         if card.arrow != placement.arrow { card.arrow = placement.arrow }
         let target = CGRect(origin: CGPoint(x: placement.origin.x + drift.dx, y: placement.origin.y + drift.dy), size: size)
         if frame.size != size { setFrame(target, display: true) } else if frame.origin != target.origin { setFrameOrigin(target.origin) }
