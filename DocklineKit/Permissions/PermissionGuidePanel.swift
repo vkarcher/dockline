@@ -60,7 +60,8 @@ final class PermissionGuidePanel: NSPanel {
     init(card: PermissionCard) {
         self.card = card
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        level = .floating
+        // Above the window of the « + » button, a modal panel.
+        level = NSWindow.Level(rawValue: NSWindow.Level.modalPanel.rawValue + 1)
         isOpaque = false
         backgroundColor = .clear
         hidesOnDeactivate = false
@@ -83,6 +84,7 @@ final class PermissionGuidePanel: NSPanel {
 
     func follow(_ window: SystemSettingsWindow?) {
         settings = window
+        card.isPicking = window?.isPicker == true
         // Laying the card out again at each frame would cost more than moving it.
         size = contentView?.fittingSize ?? .zero
     }

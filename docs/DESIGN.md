@@ -13,7 +13,8 @@
 - Asking for an access (2026-12-23): every button goes through `PrivacySettings.open()`, which opens the list and shows the guide's
   card. The card follows the window through the window list, which needs no access, and never takes the keyboard. No system
   prompt for Accessibility: it covers the list it leads to. Since macOS 27.3 the lists take no dropped app (tried live on
-  both, 2026-12-23: no copy badge, where a Finder window shows one), the Accessibility one has no switch left, and the address of Full
+  both, 2026-12-23: no copy badge, where a Finder window shows one), but the window of their + button does: the card offers the
+  app to drag once that window is open, and the drop selects it (tried live, 2026-12-24). The Accessibility list has no switch left, and the address of Full
   Disk Access stops at the page above: the card names the list instead. Each list has its own text
   (Victor), written from its page as macOS 27.3 draws it: check the nine again when System Settings changes.
 

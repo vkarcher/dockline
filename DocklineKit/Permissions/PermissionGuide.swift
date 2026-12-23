@@ -64,6 +64,8 @@ struct SystemSettingsWindow {
     private let id: CGWindowID
     /// AppKit coordinates.
     let frame: CGRect
+    /// The window of a list's « + » button, where an app is chosen.
+    let isPicker: Bool
 
     /// Another app covers it otherwise, and the card would float over that one.
     var isInFront: Bool { app.isActive }
@@ -76,8 +78,9 @@ struct SystemSettingsWindow {
     static var current: SystemSettingsWindow? {
         guard let app, let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] else { return nil }
         let found = windows.compactMap { SystemSettingsWindow(app: app, description: $0) }
-        // The largest: a sheet or a popover is a window of its own.
-        return found.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }.flatMap { $0.frame.height > 200 ? $0 : nil }
+        // The largest: a sheet or a popover is a window of its own, and a question is narrower than the picker.
+        return found.first { $0.isPicker && $0.frame.width > 500 }
+            ?? found.filter { !$0.isPicker }.max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height }.flatMap { $0.frame.height > 200 ? $0 : nil }
     }
 
     /// The same window now, read alone: cheap enough for each frame. Nil once it left the screen.
@@ -88,11 +91,13 @@ struct SystemSettingsWindow {
     }
 
     private init?(app: NSRunningApplication, description: [CFString: Any]) {
-        guard description[kCGWindowOwnerPID] as? pid_t == app.processIdentifier, description[kCGWindowLayer] as? Int == 0,
+        guard description[kCGWindowOwnerPID] as? pid_t == app.processIdentifier, let layer = description[kCGWindowLayer] as? Int,
+              [NSWindow.Level.normal.rawValue, NSWindow.Level.modalPanel.rawValue].contains(layer),
               let id = description[kCGWindowNumber] as? CGWindowID, let bounds = description[kCGWindowBounds] as? NSDictionary,
               let frame = CGRect(dictionaryRepresentation: bounds), let screen = NSScreen.screens.first else { return nil }
         self.app = app
         self.id = id
+        isPicker = layer == NSWindow.Level.modalPanel.rawValue
         self.frame = CGRect(x: frame.minX, y: screen.frame.maxY - frame.maxY, width: frame.width, height: frame.height)
     }
 }

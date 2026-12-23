@@ -34,10 +34,10 @@ enum DebugCommands {
         return true
     }
 
-    /// Opens the Full Disk Access list with the guide, which grants nothing by itself, and prints where the card went.
+    /// Opens the Accessibility list with the guide, which grants nothing by itself, and prints where the card went.
     private static func guideTrial(seconds: Double) {
         NSApplication.shared.setActivationPolicy(.accessory)
-        Task { print("outcome:", await PermissionGuide.shared.open(.allFiles) { false }) }
+        Task { print("outcome:", await PermissionGuide.shared.open(.accessibility) { false }) }
         Task {
             try? await Task.sleep(for: .seconds(seconds))
             for window in NSApp.windows where window.isVisible { print("card:", window.frame, "settings:", SystemSettingsWindow.current?.frame ?? .zero) }
