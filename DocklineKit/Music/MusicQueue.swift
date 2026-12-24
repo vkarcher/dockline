@@ -52,8 +52,12 @@ nonisolated enum MusicQueue {
           if (action === 'play') {
             const options = $.NSMutableDictionary.dictionary
             options.setObjectForKey($(argument), 'kMRMediaRemoteOptionContentItemID')
-            named('MRNowPlayingRequest').alloc.initWithDestination(music).sendCommandOptionsQueueCompletion(131, options, $(), $())
+            const request = named('MRNowPlayingRequest').alloc.initWithDestination(music)
+            request.sendCommandOptionsQueueCompletion(131, options, $(), $())
             wait(0.5)
+            // Chosen while paused, a track stays paused: 0 is « Play ».
+            request.sendCommandOptionsQueueCompletion(0, $(), $(), $())
+            wait(0.2)
             return ''
           }
           const covers = argument === 'covers'
