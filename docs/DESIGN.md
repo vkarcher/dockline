@@ -17,8 +17,9 @@
   app to drag once that window is open, and the drop selects it (tried live, 2026-12-24). The Accessibility list has no switch left, and the address of Full
   Disk Access stops at the page above: the card names the list instead. Each list has its own text
   (Victor), written from its page as macOS 27.3 draws it: check the nine again when System Settings changes.
+- App icon (Victor, 2026-12-24, picked among nine): « Rangée », a widget, the Dock with its three apps, a widget, on one line. Vector layers in
+  `DocklineApp/AppIcon.icon`, clear glass for the Dock, blue and orange for the widgets, a night version of its own.
 
 ## Open
 
-- The app icon.
 - Dockline has never run beside a real Dock: only its checks and its offscreen renders have.

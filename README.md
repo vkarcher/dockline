@@ -57,7 +57,7 @@ A reader fixed or added in OmniVolt reaches Dockline when the version in [`Packa
 
 ## Status
 
-Dockline is in early development. The widgets are used every day inside a private app of mine, which they come from. The standalone app builds and passes its checks, but it has not been used beside a real Dock yet. There is no download for now, and no app icon.
+Dockline is in early development. The widgets are used every day inside a private app of mine, which they come from. The standalone app builds and passes its checks, but it has not been used beside a real Dock yet. There is no download for now.
 
 ## Build from source
 
