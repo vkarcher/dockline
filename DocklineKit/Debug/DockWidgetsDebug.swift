@@ -48,6 +48,13 @@ enum DockWidgetsSelfCheck {
         let buckets = StatsRecord.buckets(minutes, from: 0, minutes: 240, count: 120)
         precondition(buckets.count == 120 && buckets[5].minute == 10 && buckets[5][.up] == 0.5, "two minutes averaged per bucket")
 
+        // An evening, two upkeep wakes in the night, then two minutes since the lid opened.
+        let night = [Array(1000..<1200), [1260, 1261], [1320, 1321], [1500, 1501]].joined().map { StatsRecord(minute: UInt32($0), values: Array(repeating: 0, count: 9)) }
+        let hour = StatsPeriod.joined(StatsPeriod.uses(night), minutes: 60)
+        precondition(StatsPeriod.uses(night).map(\.count) == [200, 2], "upkeep wakes are not use, the last stretch is")
+        precondition(hour.records.map(\.minute) == Array(1442...1501) && hour.sleeps == [1500], "an hour of use, the night cut out")
+        precondition(StatsPeriod.joined([], minutes: 60) == StatsPeriod(), "nothing recorded yet")
+
         let rule = StatsAlertRule(subject: .cpu, threshold: 0.8, holdSeconds: 30, isOn: true)
         var tracker = StatsAlertTracker()
         let start = Date(timeIntervalSince1970: 0)
@@ -147,7 +154,7 @@ extension DockWidgets {
         music.show(NowPlaying(app: .music, title: "Un titre plutôt long qui déborde", artist: "Artiste", album: "Album", duration: 214,
                               isPlaying: true, position: 74, date: now), artwork: sampleCover)
         music.library.show(MediaRenders.catalog, covers: MediaRenders.covers)
-        for minute in 0..<(60 * 24) where !(300..<700).contains(minute) {
+        for minute in 0..<(60 * 24) where !(1000..<1415).contains(minute) {
             let wave = sin(Double(minute) / 40) * 0.5 + 0.5
             history.add(StatsRecord(minute: UInt32(now.timeIntervalSince1970 / 60) - UInt32(1440 - minute),
                                     values: [0.1 + 0.5 * wave, 0.6 + 0.1 * wave, 0.4, 0.6, 5e6 * wave, 2e6 * wave, 3e6 * wave, 4e5, 0.2].map(Float.init)))

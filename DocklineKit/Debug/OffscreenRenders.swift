@@ -26,6 +26,7 @@ enum OffscreenRenders {
                 save(view, "\(name)-\(dark ? "dark" : "light")", dark: dark, into: directory)
             }
             save(DockWidgetsRenders.trackRows, "dock-tracks-\(dark ? "dark" : "light")", dark: dark, into: directory)
+            save(StatsDetail(widgets: widgets, page: .cpu).frame(width: 280, height: 330), "stats-history-\(dark ? "dark" : "light")", dark: dark, into: directory)
             let (name, view) = DockWidgetsRenders.drawer(widgets, .stats, .full, "stats-search", query: "a")
             save(view, "\(name)-\(dark ? "dark" : "light")", dark: dark, into: directory)
         }

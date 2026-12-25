@@ -53,6 +53,46 @@ nonisolated struct StatsRecord: Equatable {
     }
 }
 
+/// What a history chart draws, asleep or switched off moments taken out.
+nonisolated struct StatsPeriod: Equatable {
+    var records: [StatsRecord] = []
+    /// Where a sleep was cut out: the first minute after it.
+    var sleeps: [UInt32] = []
+
+    /// Minutes missing in a row before the Mac counts as asleep.
+    static let shortestSleep: UInt32 = 3
+    /// A sleeping Mac wakes about every hour for its own upkeep, for less than this.
+    private static let shortestUse = 5
+
+    /// The stretches of use, oldest first. The last one counts however short: it may have just begun.
+    static func uses(_ records: [StatsRecord]) -> [[StatsRecord]] {
+        let stretches = records.sorted { $0.minute < $1.minute }.reduce(into: [[StatsRecord]]()) { stretches, record in
+            if let last = stretches.last?.last, record.minute - last.minute <= shortestSleep {
+                stretches[stretches.count - 1].append(record)
+            } else {
+                stretches.append([record])
+            }
+        }
+        return stretches.enumerated().filter { $0.offset == stretches.count - 1 || $0.element.count >= shortestUse }.map(\.element)
+    }
+
+    /// The last minutes of use, side by side: earlier stretches move up to the next one.
+    static func joined(_ uses: [[StatsRecord]], minutes: UInt32) -> StatsPeriod {
+        guard let end = uses.last?.last?.minute, end >= minutes else { return StatsPeriod() }
+        let start = end - minutes + 1
+        var period = StatsPeriod(), next = end + 1
+        for use in uses.reversed() {
+            guard next > start, let first = use.first, let last = use.last else { break }
+            if next <= end { period.sleeps.append(next) }
+            let shift = Int(next) - 1 - Int(last.minute)
+            period.records += use.map { StatsRecord(minute: UInt32(Int($0.minute) + shift), values: $0.values) }
+            next = UInt32(Int(first.minute) + shift)
+        }
+        period.records = StatsRecord.buckets(period.records, from: start, minutes: minutes, count: minutes)
+        return period
+    }
+}
+
 extension StatsRecord {
     init(_ sample: MonitorSample) {
         let values: [Double?] = [sample.cpu, sample.memoryUsed, sample.memoryPressure, sample.diskUsed,

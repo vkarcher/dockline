@@ -3,7 +3,7 @@ import os
 
 /// Thirty days of one record a minute, in one small file per day (58 KB), appended every ten minutes.
 final class StatsHistory {
-    static let retentionDays: UInt32 = 30
+    nonisolated static let retentionDays: UInt32 = 30
     private static let batch = 10
     private static let logger = Logger(subsystem: HostApp.identifier, category: "StatsHistory")
 
@@ -39,27 +39,40 @@ final class StatsHistory {
         }
     }
 
-    /// The records of the range ending now, averaged down to what a chart can show.
-    func records(over range: StatsRange, now: Date = .now) async -> [StatsRecord] {
+    /// The range ending now, averaged down to what a chart can show. The hour is an hour of use: by the clock, it would be
+    /// empty every morning.
+    func period(over range: StatsRange, now: Date = .now) async -> StatsPeriod {
         let end = UInt32(now.timeIntervalSince1970 / 60) + 1
         let unwritten = pending + (current.first.map { [StatsRecord.mean(current, minute: $0.minute)] } ?? [])
-        return await Self.read(folder, unwritten: unwritten, from: end - range.minutes, minutes: range.minutes)
+        return await Self.period(folder, unwritten: unwritten, range: range, end: end)
     }
 
     /// Every minute of the range as it was kept, for an export.
     func minutes(over range: StatsRange, now: Date = .now) async -> [StatsRecord] {
         let end = UInt32(now.timeIntervalSince1970 / 60) + 1
-        return await Self.read(folder, unwritten: pending, from: end - range.minutes, minutes: range.minutes, count: nil)
+        let start = end - range.minutes
+        return StatsRecord.buckets(await Self.read(folder, days: (start / 1440)...(end / 1440)) + pending, from: start, minutes: range.minutes,
+                                   count: range.minutes)
     }
 
-    /// `count` averages the minutes down to that many records; nil keeps them all.
-    @concurrent private nonisolated static func read(_ folder: URL, unwritten: [StatsRecord], from start: UInt32, minutes: UInt32,
-                                                     count: UInt32? = 120) async -> [StatsRecord] {
-        var records: [StatsRecord] = []
-        for day in (start / 1440)...((start + minutes) / 1440) {
-            if let data = try? Data(contentsOf: file(day: day, in: folder)) { records += StatsRecord.parse(data) }
+    @concurrent private nonisolated static func period(_ folder: URL, unwritten: [StatsRecord], range: StatsRange, end: UInt32) async -> StatsPeriod {
+        let start = end - range.minutes, today = end / 1440
+        guard range == .hour else {
+            let uses = StatsPeriod.uses(await read(folder, days: (start / 1440)...today) + unwritten)
+            return StatsPeriod(records: StatsRecord.buckets(uses.flatMap(\.self), from: start, minutes: range.minutes, count: 120))
         }
-        return StatsRecord.buckets(records + unwritten, from: start, minutes: minutes, count: count ?? minutes)
+        // Back to the days before until an hour of use is found.
+        var records = unwritten, uses: [[StatsRecord]] = []
+        for day in ((today - retentionDays)...today).reversed() {
+            records += await read(folder, days: day...day)
+            uses = StatsPeriod.uses(records)
+            if uses.reduce(0, { $0 + $1.count }) > range.minutes { break }
+        }
+        return StatsPeriod.joined(uses, minutes: range.minutes)
+    }
+
+    @concurrent private nonisolated static func read(_ folder: URL, days: ClosedRange<UInt32>) async -> [StatsRecord] {
+        days.flatMap { day in (try? Data(contentsOf: file(day: day, in: folder))).map(StatsRecord.parse) ?? [] }
     }
 
     private func closeMinute() {

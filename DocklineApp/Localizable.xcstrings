@@ -427,6 +427,9 @@
     "Général" : {
 
     },
+    "Glisse %@ dans la fenêtre" : {
+
+    },
     "GPU" : {
 
     },
@@ -503,6 +506,9 @@
 
     },
     "Ma position" : {
+
+    },
+    "Mac en veille ou éteint" : {
 
     },
     "Maint." : {
@@ -727,6 +733,9 @@
       }
     },
     "Puis active %@, ou ajoute-la avec le bouton +." : {
+
+    },
+    "Puis clique sur « Ajouter »." : {
 
     },
     "Quand rien ne joue" : {

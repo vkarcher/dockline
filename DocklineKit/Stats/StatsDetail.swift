@@ -4,7 +4,7 @@ import SwiftUI
 struct StatsDetail: View {
     let widgets: DockWidgets
     let page: StatsPage
-    @State private var records: [StatsRecord] = []
+    @State private var period = StatsPeriod()
 
     var body: some View {
         @Bindable var options = widgets.options
@@ -36,10 +36,10 @@ struct StatsDetail: View {
         .task(id: options.historyRange) {
             // One record a minute: there is nothing newer to show before the next one.
             while !Task.isCancelled {
-                let read = await widgets.history.records(over: options.historyRange)
+                let read = await widgets.history.period(over: options.historyRange)
                 // A month takes longer to read than an hour picked just after it.
                 if Task.isCancelled { return }
-                records = read
+                period = read
                 do { try await Task.sleep(for: .seconds(60)) } catch { return }
             }
         }
@@ -75,7 +75,8 @@ struct StatsDetail: View {
 
     /// The highest value of the period at the top: the graph alone gives no scale.
     private var history: some View {
-        ZStack(alignment: .topTrailing) {
+        let records = period.records
+        return ZStack(alignment: .topTrailing) {
             if records.count < 2 {
                 Text("L’historique se remplit minute par minute.").font(.system(size: 10)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -84,6 +85,7 @@ struct StatsDetail: View {
                     GradientGraph(field, among: page.fields, records: records, range: widgets.options.historyRange, glows: field == page.fields.first)
                         .equatable().opacity(field == page.fields.first ? 1 : 0.6)
                 }
+                SleepMarks(period: period, minutes: widgets.options.historyRange.minutes)
                 if let field = page.fields.first, let peak = records.flatMap({ record in (field.isShare ? [field] : page.fields).compactMap { record[$0] } }).max() {
                     Text("Max \(field.text(peak))").font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary).monospacedDigit()
                 }
@@ -165,6 +167,30 @@ struct StatsDetail: View {
             HStack(spacing: 0) {
                 LegendFigure(color: .blue, title: "Réception", value: sample?.network.map { MetricFormat.rate($0.down) } ?? pending)
                 LegendFigure(color: .orange, title: "Envoi", value: sample?.network.map { MetricFormat.rate($0.up) } ?? pending)
+            }
+        }
+    }
+}
+
+/// Where a night was cut out of the hour.
+private struct SleepMarks: View {
+    let period: StatsPeriod
+    let minutes: UInt32
+
+    var body: some View {
+        GeometryReader { proxy in
+            let end = period.records.last?.minute ?? 0
+            ForEach(period.sleeps, id: \.self) { minute in
+                let x = proxy.size.width * (1 - (Double(end) - Double(minute) + 0.5) / Double(minutes))
+                VStack(spacing: 2) {
+                    Rectangle().fill(.primary.opacity(0.22)).frame(width: 1)
+                    Image(systemName: "moon.fill").font(.system(size: 7)).foregroundStyle(.secondary)
+                }
+                .frame(width: 10, height: proxy.size.height)
+                .contentShape(.rect)
+                .help(Text("Mac en veille ou éteint"))
+                .accessibilityLabel(Text("Mac en veille ou éteint"))
+                .position(x: min(max(x, 5), proxy.size.width - 5), y: proxy.size.height / 2)
             }
         }
     }
