@@ -10,6 +10,8 @@ struct ActivityTable: View {
     @State private var selection: String?
     @State private var opened: Set<String> = []
     @State private var quitting: AppUsage?
+    /// The apps that have used the network since the page opened: a row that went quiet stays where it was looked for.
+    @State private var talkers: Set<String> = []
 
     init(usages: AppUsages, page: StatsPage, query: String) {
         (self.usages, self.page, self.query) = (usages, page, query)
@@ -28,9 +30,12 @@ struct ActivityTable: View {
             case .failed: note("Les apps n’ont pas pu être lues. Nouvel essai dans 3 s.")
             case .reading,
                  .ready where page == .network && !usages.hasNetwork: ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .ready where rows.isEmpty: note(page == .network && query.isEmpty ? "Aucune app n’est connectée" : "Aucune app")
+            case .ready where rows.isEmpty: note(page == .network && query.isEmpty ? "Aucune app n’échange de données" : "Aucune app")
             case .ready: if page == .network { network(rows) } else { general(rows) }
             }
+        }
+        .onChange(of: usages.all, initial: true) {
+            if page == .network, usages.hasNetwork { talkers.formUnion(usages.all.lazy.filter { ($0.down ?? 0) + ($0.up ?? 0) > 0 }.map(\.id)) }
         }
         .confirmationDialog(quitting.map(question) ?? Text(verbatim: ""), isPresented: Binding { quitting != nil } set: { if !$0 { quitting = nil } }, presenting: quitting) { usage in
             Button { usages.quit(usage) } label: { usage.quitTitle }
@@ -41,11 +46,11 @@ struct ActivityTable: View {
 
     private var rows: [AppUsage] {
         let query = query.trimmingCharacters(in: .whitespaces)
-        return usages.all.filter { (page != .network || $0.down != nil) && (query.isEmpty || $0.name.localizedStandardContains(query)) }.sorted(using: sorting)
+        return usages.all.filter { (page != .network || $0.down != nil && (!query.isEmpty || talkers.contains($0.id))) && (query.isEmpty || $0.name.localizedStandardContains(query)) }.sorted(using: sorting)
     }
 
-    /// A name breaks ties, so idle rows do not swap places.
-    private var sorting: [KeyPathComparator<AppUsage>] { order + [KeyPathComparator(\.name, comparator: .localizedStandard)] }
+    /// A name breaks ties, so idle rows do not swap places. Compared by its bytes: the language's order took most of the page's time.
+    private var sorting: [KeyPathComparator<AppUsage>] { order + [KeyPathComparator(\.name, comparator: String.StandardComparator.lexical)] }
 
     private func general(_ rows: [AppUsage]) -> some View {
         let busiest = rows.compactMap(\.cpu).max() ?? 0, largest = rows.map(\.memory).max() ?? 0
@@ -113,8 +118,7 @@ struct ActivityTable: View {
         HStack(spacing: 8) {
             Text(verbatim: text).monospacedDigit().lineLimit(1).frame(width: 66, alignment: .trailing)
             if !usage.isPart {
-                let color = field.colors[1]
-                RangeBar(end: share, colors: [color, color]).opacity(0.85)
+                RangeBar(end: share, colors: [field.tint, field.tint]).opacity(0.85)
             }
         }
     }

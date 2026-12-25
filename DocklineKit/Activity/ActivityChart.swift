@@ -38,7 +38,6 @@ struct ActivityChart: View {
                 GradientGraph(field, among: page.fields, records: period.records, range: range, glows: field == page.fields.first, scale: scale, lineWidth: 2)
                     .equatable().opacity(field == page.fields.first ? 1 : 0.75)
             }
-            SleepMarks(period: period, minutes: range.minutes, moon: 9).padding(.bottom, -14)
             ChartPointer(period: period, page: page, range: range, scale: scale)
         }
     }
@@ -111,6 +110,8 @@ private struct ChartFrame<Content: View>: View {
                             Rectangle().fill(.primary.opacity(line == 2 ? 0.18 : 0.08)).frame(height: 1)
                         }
                     }
+                    // Under the value the pointer shows.
+                    if page.fields.count > 1 { names.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).allowsHitTesting(false) }
                     content
                 }
                 .frame(height: height)
@@ -137,6 +138,19 @@ private struct ChartFrame<Content: View>: View {
         .accessibilityLabel(Text("Courbe : \(String(localized: page.windowTitle))"))
         .accessibilityValue(values.isEmpty ? Text(verbatim: "") : Text("\(field.text(values.last ?? 0)), maximum \(field.text(values.max() ?? 0))"))
     }
+
+    /// Two curves need their names.
+    private var names: some View {
+        HStack(spacing: 12) {
+            ForEach(page.fields, id: \.self) { field in
+                HStack(spacing: 5) {
+                    Capsule().fill(LinearGradient(colors: field.colors, startPoint: .leading, endPoint: .trailing)).frame(width: 14, height: 3)
+                    Text(field.title)
+                }
+            }
+        }
+        .padding(.top, 6)
+    }
 }
 
 /// The figure and the moment under the pointer. Its own view: the curves stay still while it moves.
@@ -153,6 +167,8 @@ private struct ChartPointer: View {
                 .onContinuousHover { phase in
                     if case .active(let point) = phase { x = point.x } else { x = nil }
                 }
+            // Over the surface, so the moon keeps its tooltip, and under the value.
+            SleepMarks(period: period, minutes: range.minutes, moon: 9).padding(.bottom, 3)
             if let x, let record = record(at: x / proxy.size.width) { mark(record, proxy.size) } else if let last = period.records.last { dots(last, proxy.size) }
         }
     }

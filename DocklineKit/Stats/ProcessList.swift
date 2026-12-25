@@ -39,7 +39,11 @@ final class AppUsages {
         // Suspends until the view's task is cancelled.
         try? await Task.sleep(for: .seconds(1_000_000_000))
         watchers -= 1
-        if network { networkWatchers -= 1 }
+        if network {
+            networkWatchers -= 1
+            // The rates kept are from this visit, not from the next one.
+            if networkWatchers == 0 { hasNetwork = false }
+        }
         if watchers == 0 {
             reader?.cancel()
             reader = nil

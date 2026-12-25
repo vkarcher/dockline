@@ -63,6 +63,9 @@ extension StatsRecord.Field {
         return hexadecimal.map { Color(red: Double($0 >> 16) / 255, green: Double($0 >> 8 & 255) / 255, blue: Double($0 & 255) / 255) }
     }
 
+    /// One colour for it where there is no curve: the one its curve mostly has.
+    var tint: Color { colors[1] }
+
     /// The figure and its unit, apart so the unit can be smaller.
     func figure(_ value: Double) -> (number: String, unit: String) {
         let text = isShare ? MetricFormat.percent(value) : MetricFormat.rate(value)

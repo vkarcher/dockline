@@ -92,13 +92,14 @@ struct SleepMarks: View {
             ForEach(period.sleeps, id: \.minute) { sleep in
                 let x = proxy.size.width * (1 - (Double(end) - Double(sleep.minute) + 0.5) / Double(minutes))
                 VStack(spacing: 2) {
-                    Rectangle().fill(.primary.opacity(0.22)).frame(width: 1)
+                    Rectangle().fill(.primary.opacity(0.22)).frame(width: 1).allowsHitTesting(false)
+                    // The moon alone answers the pointer: the line runs over the chart, which reads it too.
                     Image(systemName: "moon.fill").font(.system(size: moon)).foregroundStyle(.secondary)
+                        .padding(3).contentShape(.rect).padding(-3)
+                        .help(Text("Mac en veille ou éteint"))
+                        .accessibilityLabel(Text("Mac en veille ou éteint"))
                 }
                 .frame(width: 10, height: proxy.size.height)
-                .contentShape(.rect)
-                .help(Text("Mac en veille ou éteint"))
-                .accessibilityLabel(Text("Mac en veille ou éteint"))
                 .position(x: min(max(x, 5), proxy.size.width - 5), y: proxy.size.height / 2)
             }
         }

@@ -40,7 +40,7 @@ public final class DockWidgetOptions {
         graphSeconds = stored("stats.seconds") ?? 30
         historyRange = choice("stats.range", .hour)
         batteries = stored("batteries.devices", as: Data.self).flatMap { try? JSONDecoder().decode(BatteryPreferences.self, from: $0) } ?? .init()
-        opensFull = Set(stored("opensFull", as: [String].self) ?? [DockWidget.calendar.rawValue, DockWidget.music.rawValue])
+        opensFull = Set(stored("opensFull", as: [String].self) ?? [DockWidget.calendar, .music, .stats].map(\.rawValue))
         idleMusic = choice("music.idle", .keep)
         statsPage = choice("stats.page", .overview)
         activityPage = choice("activity.page", .cpu)

@@ -22,6 +22,9 @@
 - Activity window (2026-12-25): `ActivityView` lives here because the measures, the history and the curves do; the host owns the window and
   opens it through `openActivity`. Without it the drawer keeps leading to Apple's Activity Monitor, as Dockline alone does.
 - An hour of history is an hour of use (2026-12-25): sleeps are cut out and marked, longer ranges go by the clock.
+- Metrics drawer (2026-12-25): the first click opens it in full, as the calendar and the music do; a choice made before is kept.
+- Network page (2026-12-25): only apps that exchanged data since it opened, a search reaches the others. A row that goes quiet stays in place.
+- Legends and bars take their curve's own colour, and a chart with two curves names them (2026-12-25).
 
 ## Open
 

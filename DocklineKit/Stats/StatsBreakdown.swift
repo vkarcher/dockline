@@ -31,7 +31,7 @@ struct StatsBreakdown {
                      .init(color: .orange, title: "Système", value: sample?.cpuSplit.map { MetricFormat.percent($0.system) } ?? pending),
                      .init(color: .gray, title: "Inactif", value: sample?.cpu.map { MetricFormat.percent(1 - $0) } ?? pending)]
         case .gpu:
-            let color = StatsRecord.Field.gpu.colors[1]
+            let color = StatsRecord.Field.gpu.tint
             figure = sample?.gpu.map(MetricFormat.percent) ?? pending
             detail = String(localized: "de charge")
             shares = [(sample?.gpu ?? 0, color)]
@@ -55,15 +55,15 @@ struct StatsBreakdown {
             shares = [(sample?.diskUsed ?? 0, .red)]
             items = [.init(color: .red, title: "Utilisé", value: Self.disk(used)),
                      .init(color: .green, title: "Libre", value: Self.disk(sample?.disk?.free)),
-                     .init(color: .blue, symbol: "arrow.down", title: "Lecture", value: activity.map { MetricFormat.rate($0.read) } ?? pending,
+                     .init(color: StatsRecord.Field.read.tint, symbol: "arrow.down", title: "Lecture", value: activity.map { MetricFormat.rate($0.read) } ?? pending,
                            detail: MetricFormat.operations(count?.read)),
-                     .init(color: .orange, symbol: "arrow.up", title: "Écriture", value: activity.map { MetricFormat.rate($0.write) } ?? pending,
+                     .init(color: StatsRecord.Field.write.tint, symbol: "arrow.up", title: "Écriture", value: activity.map { MetricFormat.rate($0.write) } ?? pending,
                            detail: MetricFormat.operations(count?.write))]
         case .network:
             figure = sample?.network.map { "↓ \(MetricFormat.rate($0.down))" } ?? pending
             detail = sample?.network.map { "↑ \(MetricFormat.rate($0.up))" } ?? ""
-            items = [.init(color: .blue, title: "Réception", value: sample?.network.map { MetricFormat.rate($0.down) } ?? pending),
-                     .init(color: .orange, title: "Envoi", value: sample?.network.map { MetricFormat.rate($0.up) } ?? pending)]
+            items = [.init(color: StatsRecord.Field.down.tint, title: "Réception", value: sample?.network.map { MetricFormat.rate($0.down) } ?? pending),
+                     .init(color: StatsRecord.Field.up.tint, title: "Envoi", value: sample?.network.map { MetricFormat.rate($0.up) } ?? pending)]
         }
     }
 
