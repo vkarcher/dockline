@@ -1,12 +1,17 @@
 import SwiftUI
 
 nonisolated enum StatsPage: String, DrawerPage {
-    case overview, cpu, memory, storage, network
+    case overview, cpu, gpu, memory, storage, network
+
+    /// The drawer's own. The window has room for the graphics too, and needs no overview.
+    static let allCases: [StatsPage] = [.overview, .cpu, .memory, .storage, .network]
+    static let windowCases: [StatsPage] = [.cpu, .gpu, .memory, .storage, .network]
 
     var title: LocalizedStringResource {
         switch self {
         case .overview: "Aperçu"
         case .cpu: "CPU"
+        case .gpu: "Graphismes"
         case .memory: "Mémoire"
         case .storage: "Stockage"
         case .network: "Réseau"
@@ -17,6 +22,7 @@ nonisolated enum StatsPage: String, DrawerPage {
         switch self {
         case .overview: "gauge.with.dots.needle.50percent"
         case .cpu: "cpu"
+        case .gpu: "cube.transparent"
         case .memory: "memorychip"
         case .storage: "internaldrive"
         case .network: "network"
@@ -28,6 +34,7 @@ nonisolated enum StatsPage: String, DrawerPage {
         switch self {
         case .overview: []
         case .cpu: [.cpu]
+        case .gpu: [.gpu]
         case .memory: [.memory, .pressure]
         case .storage: [.read, .write]
         case .network: [.down, .up]
@@ -39,7 +46,7 @@ nonisolated enum StatsPage: String, DrawerPage {
         switch self {
         case .cpu: .cpu
         case .memory: .memory
-        case .overview, .storage, .network: nil
+        case .overview, .gpu, .storage, .network: nil
         }
     }
 }
@@ -57,7 +64,14 @@ struct StatsDrawer: View {
             } else {
                 DrawerTabs(selection: $options.statsPage, onSearch: { presentation?.query = "" }) {
                     DrawerTool(symbol: "magnifyingglass", title: "Rechercher une app") { presentation?.query = "" }
-                    DrawerTool(symbol: "waveform.path.ecg", title: "Ouvrir le Moniteur d’activité", action: Monitor.openActivityMonitor)
+                    if let open = widgets.openActivity {
+                        DrawerTool(symbol: "waveform.path.ecg", title: "Ouvrir le moniteur") {
+                            if StatsPage.windowCases.contains(options.statsPage) { options.activityPage = options.statsPage }
+                            open()
+                        }
+                    } else {
+                        DrawerTool(symbol: "waveform.path.ecg", title: "Ouvrir le Moniteur d’activité", action: Monitor.openActivityMonitor)
+                    }
                 }
                 .padding(.horizontal, DockWidgetMetrics.drawerPadding)
                 ZStack(alignment: .top) {

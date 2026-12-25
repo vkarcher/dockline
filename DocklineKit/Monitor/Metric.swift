@@ -46,6 +46,8 @@ public struct MonitorSample {
     public var cpuSplit: (user: Double, system: Double)?
     public var cachedMemory: Double?
     public var diskOperations: (read: Double, write: Double)?
+    /// How busy each core is, from 0 to 1; only while the activity window asks.
+    var cores: [Double]?
 }
 
 extension MonitorSample {
@@ -81,8 +83,8 @@ extension MonitorSample {
 
 extension SystemSampler {
     /// Reads only the metrics asked for; the others stay nil, so a Mac without a battery never queries one.
-    /// Only the Dock widgets show the graphics processor and the disk's activity.
-    mutating func sample(_ metrics: Set<Metric>, forWidgets: Bool = false) -> MonitorSample {
+    /// Only the Dock widgets and the activity window show the graphics processor and the disk's activity.
+    mutating func sample(_ metrics: Set<Metric>, forWidgets: Bool = false, withCores: Bool = false) -> MonitorSample {
         var sample = MonitorSample(date: .now,
                                    cpu: metrics.contains(.cpu) ? cpu() : nil,
                                    memory: metrics.contains(.memory) ? memory() : nil,
@@ -94,6 +96,7 @@ extension SystemSampler {
         sample.cpuSplit = cpuSplit
         sample.cachedMemory = cachedMemory
         sample.diskOperations = diskOperations
+        sample.cores = withCores ? cores() : nil
         return sample
     }
 }

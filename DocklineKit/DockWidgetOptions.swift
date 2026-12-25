@@ -19,6 +19,10 @@ public final class DockWidgetOptions {
 
     // The page each drawer was left on.
     var statsPage: StatsPage { didSet { store(statsPage.rawValue, "stats.page") } }
+    /// Where the activity window was left.
+    var activityPage: StatsPage { didSet { store(activityPage.rawValue, "activity.page") } }
+    /// Nil shows the last minute, live.
+    var activityRange: StatsRange? { didSet { store(activityRange?.rawValue ?? "live", "activity.range") } }
     var weatherPage: WeatherPage { didSet { store(weatherPage.rawValue, "weather.page") } }
     var musicPage: MusicPage { didSet { store(musicPage.rawValue, "music.page") } }
     /// Not kept: the calendar always opens on its brief.
@@ -39,6 +43,8 @@ public final class DockWidgetOptions {
         opensFull = Set(stored("opensFull", as: [String].self) ?? [DockWidget.calendar.rawValue, DockWidget.music.rawValue])
         idleMusic = choice("music.idle", .keep)
         statsPage = choice("stats.page", .overview)
+        activityPage = choice("activity.page", .cpu)
+        activityRange = StatsRange(rawValue: stored("activity.range") ?? StatsRange.hour.rawValue)
         weatherPage = choice("weather.page", .now)
         musicPage = choice("music.page", .upNext)
     }

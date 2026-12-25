@@ -54,10 +54,38 @@ enum DockCompleteSelfCheck {
         let browser = usages.first { $0.name == "Google Chrome" }
         precondition(usages.count == 2 && browser?.cpu == 0.5 && browser?.memory == 3000, "helpers count with their app, over every core")
         precondition(usages.first { $0.name == "other" }?.cpu == nil, "a pid given again is a new process")
+        precondition(browser?.parts?.map(\.memory).sorted() == [1000, 2000] && usages.first { $0.name == "other" }?.parts == nil, "one row per process, when several")
+        let filter = [ProcessUsage(pid: 999_999, program: "/Applications/A.app/a"), .init(pid: 1, program: "/Library/SystemExtensions/A/a.systemextension/a")]
+        precondition(AppUsage(id: "/Applications/A.app", name: "A", memory: 0, processes: filter).canQuit && !AppUsage(id: "/Applications/A.app#1", name: "A", memory: 0, processes: [filter[1]]).canQuit, "an app can be quit, not its extension")
+        let part = browser?.parts?.first
+        precondition(part?.isPart == true && part?.owner == browser?.id && browser?.isPart == false && browser?.isGroup == false, "a process answers for its app")
+        precondition(AppUsage(id: "/a#1.app", name: "a", memory: 0, processes: [.init(pid: 1, program: "/a")]).isPart == false, "a # in a name is no process")
+        let counts = NetworkCount.parse(Data(",bytes_in,bytes_out,\nMusic.66467,100,10,\na,b.c.7,5,6,\nbroken,1\n".utf8))
+        precondition(counts == [66467: .init(received: 100, sent: 10), 7: .init(received: 5, sent: 6)], "nettop's lines")
+        func signal(force: Bool, program: String? = nil) throws -> Int32? {
+            let process = Process()
+            process.executableURL = URL(filePath: "/bin/sleep")
+            process.arguments = ["20"]
+            try process.run()
+            defer { process.terminate() }
+            let pid = process.processIdentifier, usage = AppUsage(id: "sleep", name: "sleep", memory: 0, processes: [.init(pid: pid, program: program ?? ProcessOwner.executable(of: pid))])
+            AppUsages().quit(usage, force: force)
+            let end = Date.now + 1
+            while process.isRunning, Date.now < end { usleep(10_000) }
+            return process.isRunning ? nil : process.terminationStatus
+        }
+        let signals = try? [signal(force: false), signal(force: true), signal(force: true, program: "/usr/bin/other")]
+        precondition(signals == [SIGTERM, SIGKILL, nil], "asked, forced, and never another program under the same number")
+        func top(_ field: StatsRecord.Field, _ value: Double) -> Double { ActivityChart.scale([field], [value]).high }
+        precondition(top(.cpu, 0.1) == 0.2 && top(.cpu, 0.4) == 0.5 && top(.cpu, 0.7) == 1 && top(.down, 0) == 10_000 && top(.down, 1_300_000) == 2_000_000, "a round figure at the top of the chart")
+        func reading(_ received: Double?) -> ProcessReading { .init(pid: 1, time: 0, memory: 0, path: "a", network: received.map { .init(received: $0, sent: 0) }) }
+        func down(_ from: Double?, _ to: Double?) -> Double? { AppUsage.usages(from: [reading(from)], to: [reading(to)], elapsed: 2, cores: 1) { $0.path }.first?.down }
+        precondition(down(100, 300) == 100 && down(300, 100) == 0 && down(nil, 300) == 0 && down(100, nil) == nil, "a rate, never a negative one")
+        precondition(ProcessOwner.extensionOwner(of: "/Library/SystemExtensions/A/com.a.app.vpn.systemextension/Contents/MacOS/vpn", among: [("com.a.ap", "/x"), ("com.a.app", "/Applications/A.app/")]) == "/Applications/A.app", "an extension counts with its app")
         precondition(AppUsages.sorted(usages, by: .cpu).first?.name == "Google Chrome"
                      && AppUsages.sorted(usages, by: .memory, matching: "OTH").map(\.name) == ["other"], "sorted and searched")
         precondition(AppUsages().state == .reading, "nothing read is not an empty list")
-        func canQuit(_ id: String, _ program: String) -> Bool { AppUsage(id: id, name: id, memory: 0, processes: [999_999: program]).canQuit }
+        func canQuit(_ id: String, _ program: String) -> Bool { AppUsage(id: id, name: id, memory: 0, processes: [.init(pid: 999_999, program: program)]).canQuit }
         precondition(!canQuit("cloudphotod", "/System/Library/PrivateFrameworks/a") && !canQuit("hidden", "") && canQuit("claude", "/Users/a/2.1.356")
                      && canQuit("/Applications/Safari.app", "/System/Library/Frameworks/WebKit.framework/a"), "a service is told by its program, not its name")
         let xcode = "/Applications/Xcode.app/Contents"

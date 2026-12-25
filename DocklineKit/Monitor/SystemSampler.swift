@@ -22,6 +22,8 @@ public struct SystemSampler {
     private let hostPort = mach_host_self()
     private var cpuBaseline: (ticks: [UInt32], time: TimeInterval)?
     private var cpuUsage: Double?
+    private var coreBaseline: (ticks: [Int32], time: TimeInterval)?
+    private var coreUsage: [Double]?
     /// What the last CPU figure is made of; the rest is idle.
     private(set) var cpuSplit: (user: Double, system: Double)?
     private var networkBaseline: (counters: [String: (down: UInt32, up: UInt32)], time: TimeInterval)?
@@ -57,6 +59,26 @@ public struct SystemSampler {
         cpuUsage = total > 0 ? 1 - delta[Int(CPU_STATE_IDLE)] / total : nil
         cpuSplit = total > 0 ? ((delta[Int(CPU_STATE_USER)] + delta[Int(CPU_STATE_NICE)]) / total, delta[Int(CPU_STATE_SYSTEM)] / total) : nil
         return cpuUsage
+    }
+
+    /// The same for each core, in the kernel's order.
+    mutating func cores() -> [Double]? {
+        var count: natural_t = 0, info: processor_info_array_t?, size: mach_msg_type_number_t = 0
+        guard host_processor_info(hostPort, PROCESSOR_CPU_LOAD_INFO, &count, &info, &size) == KERN_SUCCESS, let info else { return nil }
+        defer { vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info), vm_size_t(size) * vm_size_t(MemoryLayout<integer_t>.size)) }
+        let ticks = Array(UnsafeBufferPointer(start: info, count: Int(size))), now = ProcessInfo.processInfo.systemUptime
+        if let baseline = coreBaseline, now - baseline.time < Self.minInterval { return coreUsage }
+        defer { coreBaseline = (ticks, now) }
+        guard let baseline = coreBaseline, now - baseline.time < maxBaselineAge, baseline.ticks.count == ticks.count else {
+            coreUsage = nil
+            return nil
+        }
+        let states = Int(CPU_STATE_MAX)
+        coreUsage = (0..<Int(count)).map { core in
+            let delta = (0..<states).map { Double(UInt32(bitPattern: ticks[core * states + $0] &- baseline.ticks[core * states + $0])) }, total = delta.reduce(0, +)
+            return total > 0 ? 1 - delta[Int(CPU_STATE_IDLE)] / total : 0
+        }
+        return coreUsage
     }
 
     /// Files macOS keeps in memory and gives back at once, in bytes, as of the last memory figure.

@@ -43,6 +43,8 @@ public final class DockWidgets {
     let usages = AppUsages()
     /// Where a drawer or a widget's menu leads outside the bar.
     @ObservationIgnored public var openCleaner: (() -> Void)?
+    /// Shows `ActivityView`; nil leaves Apple's Activity Monitor to the button.
+    @ObservationIgnored public var openActivity: (() -> Void)?
     @ObservationIgnored public var openSettings: () -> Void = {}
 
     /// The widgets in place on each side, in order; empty while the Dock is away.
@@ -53,7 +55,9 @@ public final class DockWidgets {
 
     @ObservationIgnored let history: StatsHistory
     @ObservationIgnored private var batteryAlerts = BatteryAlertTracker()
-    @ObservationIgnored private var isStarted = false
+    private var isStarted = false
+    /// The history grows only while the metrics are beside the Dock.
+    var isRecording: Bool { isStarted && isShown(.stats) }
     @ObservationIgnored private lazy var dock = DockObserver { [weak self] in self?.layOut() }
     @ObservationIgnored private lazy var bars = DockBarController(widgets: self)
     @ObservationIgnored private var sleepObserver: (any NSObjectProtocol)?

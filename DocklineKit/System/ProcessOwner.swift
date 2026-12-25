@@ -21,6 +21,12 @@ public nonisolated enum ProcessOwner {
         return parts[...owner].joined(separator: "/")
     }
 
+    /// A network extension runs from a folder of the system: its identifier begins with that of the app that brought it.
+    static func extensionOwner(of executable: String, among apps: [(id: String, path: String)]) -> String? {
+        guard let bundle = executable.split(separator: "/").first(where: { $0.hasSuffix(".systemextension") }) else { return nil }
+        return apps.first { bundle.hasPrefix($0.id + ".") }.map { $0.path.hasSuffix("/") ? String($0.path.dropLast()) : $0.path }
+    }
+
     /// Safari's pages and sound run in system services whose path names no app; only this private call links the two.
     public static func responsible(for process: pid_t) -> pid_t? {
         guard let responsible = responsibleCall?(process), responsible > 0, responsible != process else { return nil }

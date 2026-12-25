@@ -47,6 +47,18 @@ final class StatsHistory {
         return await Self.period(folder, unwritten: unwritten, range: range, end: end)
     }
 
+    /// Shows the range, then again as it grows, until the calling view's task is cancelled.
+    func follow(_ range: StatsRange, show: (StatsPeriod) -> Void) async {
+        while !Task.isCancelled {
+            let read = await period(over: range)
+            // A month takes longer to read than an hour picked just after it.
+            if Task.isCancelled { return }
+            show(read)
+            // One record a minute: there is nothing newer to show before the next one.
+            do { try await Task.sleep(for: .seconds(60)) } catch { return }
+        }
+    }
+
     /// Every minute of the range as it was kept, for an export.
     func minutes(over range: StatsRange, now: Date = .now) async -> [StatsRecord] {
         let end = UInt32(now.timeIntervalSince1970 / 60) + 1

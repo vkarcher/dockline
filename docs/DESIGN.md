@@ -19,6 +19,9 @@
   (Victor), written from its page as macOS 27.3 draws it: check the nine again when System Settings changes.
 - App icon (Victor, 2026-12-24, picked among nine): « Rangée », a widget, the Dock with its three apps, a widget, on one line. Vector layers in
   `DocklineApp/AppIcon.icon`, clear glass for the Dock, blue and orange for the widgets, a night version of its own.
+- Activity window (2026-12-25): `ActivityView` lives here because the measures, the history and the curves do; the host owns the window and
+  opens it through `openActivity`. Without it the drawer keeps leading to Apple's Activity Monitor, as Dockline alone does.
+- An hour of history is an hour of use (2026-12-25): sleeps are cut out and marked, longer ranges go by the clock.
 
 ## Open
 

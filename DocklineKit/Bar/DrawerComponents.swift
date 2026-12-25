@@ -92,19 +92,21 @@ struct LegendFigure: View {
     let title: LocalizedStringResource
     let value: String
     var detail: String?
+    var design = Font.Design.monospaced
+    @Environment(\.dockScale) private var scale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 if let symbol {
-                    Image(systemName: symbol).font(.system(size: 8, weight: .bold)).foregroundStyle(color)
+                    Image(systemName: symbol).dockFont(8, .bold).foregroundStyle(color)
                 } else {
-                    Circle().fill(color).frame(width: 5, height: 5)
+                    Circle().fill(color).frame(width: 5 * scale, height: 5 * scale)
                 }
-                Text(title).font(.system(size: 9.5, weight: .medium)).foregroundStyle(.secondary)
+                Text(title).dockFont(9.5, .medium).foregroundStyle(.secondary)
             }
-            Text(verbatim: value).font(.system(size: 11, weight: .semibold, design: .monospaced))
-            if let detail { Text(verbatim: detail).font(.system(size: 9, design: .monospaced)).foregroundStyle(.tertiary) }
+            Text(verbatim: value).font(.system(size: 11 * scale, weight: .semibold, design: design)).monospacedDigit()
+            if let detail { Text(verbatim: detail).font(.system(size: 9 * scale, design: design)).monospacedDigit().foregroundStyle(.tertiary) }
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)

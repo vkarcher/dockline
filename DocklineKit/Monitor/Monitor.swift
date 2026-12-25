@@ -30,6 +30,8 @@ public final class Monitor {
     @ObservationIgnored private var sampler = SystemSampler()
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var watchers = 0
+    /// Those that show every figure: graphics, disk activity and each core.
+    @ObservationIgnored private var detailedWatchers = 0
     @ObservationIgnored private var statusItems: [Metric: NSStatusItem] = [:]
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var statusSymbols: [String: NSImage] = [:]
@@ -74,15 +76,19 @@ public final class Monitor {
     }
 
     /// Samples every second for as long as the calling view's task lives.
-    public func watch() async {
+    public func watch() async { await watch(detailed: false) }
+
+    func watch(detailed: Bool) async {
         #if DEBUG
         if isSample { return }
         #endif
         watchers += 1
+        if detailed { detailedWatchers += 1 }
         update()
         // Suspends until the view's task is cancelled.
         try? await Task.sleep(for: .seconds(1_000_000_000))
         watchers -= 1
+        if detailed { detailedWatchers -= 1 }
         update()
     }
 
@@ -108,6 +114,8 @@ public final class Monitor {
 
         // Pinned items exist only while the feature is on, so a stopped feature leaves no timer.
         let interval: TimeInterval? = switch (isStarted, widgetUse) {
+        // The activity window measures by itself, whatever is turned on.
+        case _ where detailedWatchers > 0: 1
         case (false, .none): nil
         case _ where watchers > 0: 1
         // Half the graphs' pace, so that one tick in two falls on it.
@@ -135,7 +143,7 @@ public final class Monitor {
     }
 
     private func refresh() {
-        let sample = sampler.sample(Set(metrics), forWidgets: widgetUse != .none)
+        let sample = sampler.sample(Set(metrics), forWidgets: widgetUse != .none || detailedWatchers > 0, withCores: detailedWatchers > 0)
         samples.append(sample)
         if samples.count > Self.historyLength { samples.removeFirst(samples.count - Self.historyLength) }
         pace(sample)

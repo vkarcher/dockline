@@ -13,6 +13,8 @@ struct LiveGraph: View {
     let samples: [MonitorSample]
     let seconds: Int
     var style = Style()
+    /// Fits the graph's own values unless given.
+    var scale: LiveGraphScale?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if DEBUG
     @Environment(\.drawsFlatSurfaces) private var isFlat
@@ -22,6 +24,8 @@ struct LiveGraph: View {
         var lineWidth: CGFloat = 1.4
         var dot: CGFloat = 3.5
         var hasBaseline = false
+        /// In place of the figure's own colours, on a ground that hides them.
+        var color: Color?
         /// Dots and figures on the lowest and highest points.
         var hasMarks = false
     }
@@ -49,12 +53,12 @@ struct LiveGraph: View {
     }
 
     private func graph(_ points: [Point]) -> some View {
-        LiveGraphLayers(content: .init(points: points, field: field, seconds: Double(seconds), style: style, slides: !reduceMotion))
+        LiveGraphLayers(content: .init(points: points, field: field, seconds: Double(seconds), style: style, scale: scale, slides: !reduceMotion))
     }
 
     #if DEBUG
     private func flat(_ points: [Point]) -> some View {
-        let end = points.last?.date ?? .now, scale = LiveGraphScale(points.map(\.value))
+        let end = points.last?.date ?? .now, scale = scale ?? LiveGraphScale(points.map(\.value))
         return GradientGraph(points: points.map { .init(x: 1 - end.timeIntervalSince($0.date) / Double(seconds), y: scale.height($0.value)) },
                              colors: field.colors, lineWidth: style.lineWidth, marksLast: true)
     }
@@ -69,6 +73,8 @@ nonisolated struct LiveGraphScale: Equatable {
         low = values.min() ?? 0
         high = values.max() ?? 0
     }
+
+    init(top: Double) { (low, high) = (0, top) }
 
     func height(_ value: Double) -> Double { high > low ? (value - low) / (high - low) : 0.5 }
 }
@@ -86,6 +92,7 @@ final class LiveGraphView: NSView {
         let field: StatsRecord.Field
         let seconds: Double
         let style: LiveGraph.Style
+        let scale: LiveGraphScale?
         let slides: Bool
     }
 
@@ -183,7 +190,7 @@ final class LiveGraphView: NSView {
         defer { CATransaction.commit() }
         place(content)
 
-        let now = Date.now, points = content.points, scale = LiveGraphScale(points.map(\.value))
+        let now = Date.now, points = content.points, scale = content.scale ?? LiveGraphScale(points.map(\.value))
         graph.isHidden = points.isEmpty
         guard let last = points.last else {
             heights = [:]
@@ -240,7 +247,7 @@ final class LiveGraphView: NSView {
 
     private func place(_ content: Content) {
         let style = content.style, scale = window?.backingScaleFactor ?? 2
-        let colors = content.field.colors.reversed().map { NSColor($0) }
+        let colors = (style.color.map { [$0, $0] } ?? content.field.colors).reversed().map { NSColor($0) }
         for layer in [graph, area, areaClip, line, lineMask, labelClip, fade] as [CALayer] { layer.frame = bounds }
         lineClip.frame = CGRect(x: 0, y: 0, width: edge, height: bounds.height)
         fade.locations = [0, NSNumber(value: Double(Self.fadeWidth / bounds.width))]

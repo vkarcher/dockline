@@ -52,7 +52,8 @@ enum DockWidgetsSelfCheck {
         let night = [Array(1000..<1200), [1260, 1261], [1320, 1321], [1500, 1501]].joined().map { StatsRecord(minute: UInt32($0), values: Array(repeating: 0, count: 9)) }
         let hour = StatsPeriod.joined(StatsPeriod.uses(night), minutes: 60)
         precondition(StatsPeriod.uses(night).map(\.count) == [200, 2], "upkeep wakes are not use, the last stretch is")
-        precondition(hour.records.map(\.minute) == Array(1442...1501) && hour.sleeps == [1500], "an hour of use, the night cut out")
+        precondition(hour.records.map(\.minute) == Array(1442...1501) && hour.sleeps == [.init(minute: 1500, shift: 300)], "an hour of use, the night cut out")
+        precondition(hour.date(of: 1501).timeIntervalSince1970 == 1501 * 60 && hour.date(of: 1499).timeIntervalSince1970 == 1199 * 60, "each minute keeps its real time")
         precondition(StatsPeriod.joined([], minutes: 60) == StatsPeriod(), "nothing recorded yet")
 
         let rule = StatsAlertRule(subject: .cpu, threshold: 0.8, holdSeconds: 30, isOn: true)

@@ -56,8 +56,21 @@ nonisolated struct StatsRecord: Equatable {
 /// What a history chart draws, asleep or switched off moments taken out.
 nonisolated struct StatsPeriod: Equatable {
     var records: [StatsRecord] = []
-    /// Where a sleep was cut out: the first minute after it.
-    var sleeps: [UInt32] = []
+    /// The sleeps cut out, oldest first.
+    var sleeps: [Sleep] = []
+
+    struct Sleep: Equatable {
+        /// The first minute drawn after it.
+        let minute: UInt32
+        /// How far the minutes drawn before it, up to the previous sleep, were moved.
+        let shift: UInt32
+    }
+
+    /// When a minute of the chart really was.
+    func date(of minute: UInt32) -> Date {
+        let shift = sleeps.first { minute < $0.minute }?.shift ?? 0
+        return Date(timeIntervalSince1970: Double(minute - shift) * 60)
+    }
 
     /// Minutes missing in a row before the Mac counts as asleep.
     static let shortestSleep: UInt32 = 3
@@ -83,10 +96,10 @@ nonisolated struct StatsPeriod: Equatable {
         var period = StatsPeriod(), next = end + 1
         for use in uses.reversed() {
             guard next > start, let first = use.first, let last = use.last else { break }
-            if next <= end { period.sleeps.append(next) }
-            let shift = Int(next) - 1 - Int(last.minute)
-            period.records += use.map { StatsRecord(minute: UInt32(Int($0.minute) + shift), values: $0.values) }
-            next = UInt32(Int(first.minute) + shift)
+            let shift = next - 1 - last.minute
+            if shift > 0 { period.sleeps.insert(Sleep(minute: next, shift: shift), at: 0) }
+            period.records += use.map { StatsRecord(minute: $0.minute + shift, values: $0.values) }
+            next = first.minute + shift
         }
         period.records = StatsRecord.buckets(period.records, from: start, minutes: minutes, count: minutes)
         return period

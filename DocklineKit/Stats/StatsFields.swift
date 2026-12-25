@@ -109,9 +109,10 @@ extension MonitorSample {
 extension GradientGraph {
     /// The history, placed by time: a night asleep leaves a hole rather than a slope.
     /// `fields` are those drawn together: rates share one scale, so their heights compare.
-    init(_ field: StatsRecord.Field, among fields: [StatsRecord.Field], records: [StatsRecord], range: StatsRange, glows: Bool) {
+    init(_ field: StatsRecord.Field, among fields: [StatsRecord.Field], records: [StatsRecord], range: StatsRange, glows: Bool,
+         scale fixed: LiveGraphScale? = nil, lineWidth: CGFloat = 1.5) {
         let compared = field.isShare ? [field] : fields
-        let scale = field.scale(records.flatMap { record in compared.compactMap { record[$0] } })
+        let scale: (low: Double, high: Double) = fixed.map { ($0.low, $0.high) } ?? field.scale(records.flatMap { record in compared.compactMap { record[$0] } })
         let end = records.last?.minute ?? 0, bucket = max(range.minutes / 120, 1)
         var points: [Point] = [], previous: UInt32?
         for record in records {
@@ -120,6 +121,6 @@ extension GradientGraph {
             points.append(Point(x: x, y: record[field].map { ($0 - scale.low) / (scale.high - scale.low) }))
             previous = record.minute
         }
-        self.init(points: points, colors: field.colors, glows: glows)
+        self.init(points: points, colors: field.colors, lineWidth: lineWidth, glows: glows)
     }
 }

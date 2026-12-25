@@ -23,10 +23,23 @@
         }
       }
     },
+    "%@, maximum %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, maximum %2$@"
+          }
+        }
+      }
+    },
     "%lld %% de précipitations" : {
 
     },
     "%lld cœurs" : {
+
+    },
+    "%lld économes" : {
 
     },
     "%lld participants" : {
@@ -42,6 +55,9 @@
         }
       }
     },
+    "%lld performants" : {
+
+    },
     "%lld rendez-vous aujourd’hui" : {
 
     },
@@ -49,6 +65,9 @@
 
     },
     "1 h" : {
+
+    },
+    "1 h d’utilisation" : {
 
     },
     "1 min" : {
@@ -141,6 +160,9 @@
     "Aperçu" : {
 
     },
+    "App" : {
+
+    },
     "Appareils" : {
 
     },
@@ -172,6 +194,9 @@
 
     },
     "Aucune app" : {
+
+    },
+    "Aucune app n’est connectée" : {
 
     },
     "Aucune écoute récente" : {
@@ -303,6 +328,9 @@
     "Coucher" : {
 
     },
+    "Courbe : %@" : {
+
+    },
     "Couvert" : {
 
     },
@@ -370,6 +398,9 @@
     "Deuxième mesure" : {
 
     },
+    "Direct" : {
+
+    },
     "Direction" : {
 
     },
@@ -421,6 +452,12 @@
     "Fini vers %@" : {
 
     },
+    "Forcer à quitter" : {
+
+    },
+    "Forcer ferme tout de suite : le travail non enregistré est perdu." : {
+
+    },
     "Gauche" : {
 
     },
@@ -458,6 +495,9 @@
 
     },
     "L’historique se remplit minute par minute." : {
+
+    },
+    "L’historique se remplit quand le widget Mesures est dans le Dock." : {
 
     },
     "La bibliothèque de Musique, lue sur ce Mac seulement." : {
@@ -598,6 +638,9 @@
     "Notifications refusées" : {
 
     },
+    "Occupé" : {
+
+    },
     "Orage" : {
 
     },
@@ -626,6 +669,9 @@
 
     },
     "Ouvrir l’appel au début de l’événement" : {
+
+    },
+    "Ouvrir le moniteur" : {
 
     },
     "Ouvrir le Moniteur d’activité" : {
@@ -722,6 +768,9 @@
     "Processeur très chargé" : {
 
     },
+    "Processus" : {
+
+    },
     "puis %@ · %@" : {
       "localizations" : {
         "fr" : {
@@ -747,10 +796,26 @@
     "Quitter %@" : {
 
     },
+    "Quitter %@ ?" : {
+
+    },
     "Quitter Dockline" : {
 
     },
     "Quitter les %lld" : {
+
+    },
+    "Quitter les %lld processus %@ ?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quitter les %1$lld processus %2$@ ?"
+          }
+        }
+      }
+    },
+    "Quitter…" : {
 
     },
     "RAM" : {

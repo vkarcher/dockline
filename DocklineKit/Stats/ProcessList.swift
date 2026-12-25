@@ -9,7 +9,9 @@ final class AppUsages {
 
     private(set) var all: [AppUsage] = []
     private(set) var state = State.reading
-    @ObservationIgnored private var last: (processes: [ProcessReading], date: ContinuousClock.Instant)?
+    @ObservationIgnored private var last: (processes: [ProcessReading], date: ContinuousClock.Instant, hasNetwork: Bool)?
+    /// Whether `all` holds the network rates, which take two readings of their own.
+    private(set) var hasNetwork = false
 
     nonisolated enum Order: DrawerPage {
         case cpu, memory
@@ -18,16 +20,38 @@ final class AppUsages {
         var symbol: String { self == .cpu ? "cpu" : "memorychip" }
     }
 
-    /// Runs until the calling view's task is cancelled.
-    func watch() async {
+    @ObservationIgnored private var watchers = 0
+    @ObservationIgnored private var networkWatchers = 0
+    @ObservationIgnored private var reader: Task<Void, Never>?
+
+    /// Reads for as long as the calling view's task lives. The drawer and the window share one reader.
+    func watch(network: Bool = false) async {
         #if DEBUG
         if isSample { return }
         #endif
+        watchers += 1
+        if network { networkWatchers += 1 }
+        // A second reading soon after the first gives the new column its rates at once.
+        if reader == nil || network && networkWatchers == 1 {
+            reader?.cancel()
+            reader = Task { [weak self] in await self?.read() }
+        }
+        // Suspends until the view's task is cancelled.
+        try? await Task.sleep(for: .seconds(1_000_000_000))
+        watchers -= 1
+        if network { networkWatchers -= 1 }
+        if watchers == 0 {
+            reader?.cancel()
+            reader = nil
+        }
+    }
+
+    private func read() async {
         // A rate needs two readings: the second one comes early, then the pace is slow. An old reading says nothing.
         last = nil
         var pause = Duration.seconds(1)
         while !Task.isCancelled {
-            let processes = await ProcessTable.read(), now = ContinuousClock.now
+            let withNetwork = networkWatchers > 0, processes = await ProcessTable.read(network: withNetwork), now = ContinuousClock.now
             guard !Task.isCancelled else { return }
             if processes.isEmpty {
                 state = .failed
@@ -36,26 +60,30 @@ final class AppUsages {
                 let usages = await ProcessTable.usages(from: last?.processes ?? [], to: processes, elapsed: elapsed)
                 guard !Task.isCancelled else { return }
                 // One reading gives no rate: its order would mean nothing.
-                if last != nil {
+                if let last {
                     all = usages
+                    hasNetwork = last.hasNetwork && withNetwork
                     state = .ready
                 }
-                last = (processes, now)
+                last = (processes, now, withNetwork)
             }
             do { try await Task.sleep(for: pause) } catch { return }
             pause = .seconds(3)
         }
     }
 
-    /// Asks, never forces: an app with unsaved work puts its question to the owner.
-    func quit(_ usage: AppUsage) {
-        // Its own path only: Simulator runs from inside Xcode.
-        let apps = NSWorkspace.shared.runningApplications.filter { $0.bundleURL.map { URL(filePath: usage.id).standardizedFileURL == $0.standardizedFileURL } ?? false }
+    /// Asks: an app with unsaved work puts its question to the owner. Forced, it loses that work.
+    func quit(_ usage: AppUsage, force: Bool = false) {
+        // Its own path only: Simulator runs from inside Xcode. A signal to an app's main process would skip that question.
+        let owner = URL(filePath: usage.owner).standardizedFileURL
+        let apps = NSWorkspace.shared.runningApplications.filter { app in
+            app.bundleURL?.standardizedFileURL == owner && (!usage.isPart || app.processIdentifier == usage.processes[0].pid)
+        }
         if !apps.isEmpty {
-            apps.forEach { $0.terminate() }
+            apps.forEach { _ = force ? $0.forceTerminate() : $0.terminate() }
         } else {
             // The list is up to three seconds old: a number may belong to another program by now.
-            for (process, program) in usage.processes where ProcessOwner.executable(of: process) == program { kill(process, SIGTERM) }
+            for process in usage.processes where ProcessOwner.executable(of: process.pid) == process.program { kill(process.pid, force ? SIGKILL : SIGTERM) }
         }
     }
 
@@ -114,7 +142,7 @@ struct ProcessRows: View {
                     quitting = nil
                 } label: {
                     // Commands of one name share a row, and all of them stop.
-                    if usage.isApp || usage.processes.count < 2 { Text("Quitter") } else { Text("Quitter les \(usage.processes.count)") }
+                    usage.quitTitle
                 }
                 .buttonStyle(.borderedProminent).tint(.red).buttonBorderShape(.capsule).controlSize(.mini)
             } else if usage.canQuit {
@@ -136,13 +164,7 @@ struct ProcessRows: View {
     }
 
     private func figure(_ usage: AppUsage) -> String {
-        switch order {
-        // Of one core, as Activity Monitor counts: an app on four cores shows 400 %.
-        case .cpu: usage.cpu.map { "\(MetricFormat.number($0 * 100 * Double(ProcessInfo.processInfo.activeProcessorCount), decimals: 1))\(MetricFormat.space)%" } ?? MetricFormat.pending
-        // In binary units, as the memory figure above the list.
-        case .memory: usage.memory >= 1_073_741_824 ? "\(MetricFormat.gibibytes(usage.memory))\(MetricFormat.space)Go"
-            : "\(Int(usage.memory / 1_048_576))\(MetricFormat.space)Mo"
-        }
+        order == .cpu ? usage.cpuText : usage.memoryText
     }
 }
 
@@ -159,4 +181,8 @@ struct ProcessSearch: View {
             ScrollView { ProcessRows(usages: usages, order: order, query: query).padding(.horizontal, DockWidgetMetrics.textInset) }.fadesAtEnds()
         }
     }
+}
+
+extension AppUsage {
+    var quitTitle: Text { isGroup ? Text("Quitter les \(processes.count)") : Text("Quitter") }
 }

@@ -10,10 +10,10 @@ struct LargeFiles: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Fichiers volumineux").font(.system(size: 11.5, weight: .semibold))
+                Text("Fichiers volumineux").dockFont(11.5, .semibold)
                 Spacer()
                 Button { reading += 1 } label: {
-                    Image(systemName: "arrow.clockwise").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary).frame(width: 16, height: 20)
+                    Image(systemName: "arrow.clockwise").dockFont(10, .semibold).foregroundStyle(.secondary).frame(width: 16, height: 20)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain).accessibilityLabel(Text("Chercher à nouveau")).help(Text("Chercher à nouveau"))
@@ -26,7 +26,7 @@ struct LargeFiles: View {
                         Text("Aucun fichier de plus de 100 Mo")
                     }
                 }
-                    .font(.system(size: 10.5)).foregroundStyle(.secondary).frame(maxWidth: .infinity).frame(height: 26)
+                    .dockFont(10.5).foregroundStyle(.secondary).frame(maxWidth: .infinity).frame(height: 26)
             }
         }
         .padding(.top, 2)
@@ -43,9 +43,9 @@ struct LargeFiles: View {
     private func row(_ file: LargeFile) -> some View {
         Button { NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: file.path)]) } label: {
             HStack(spacing: 8) {
-                Text(verbatim: file.name).font(.system(size: 11.5, weight: .semibold)).truncationMode(.middle)
+                Text(verbatim: file.name).dockFont(11.5, .semibold).truncationMode(.middle)
                 Spacer(minLength: 0)
-                Text(verbatim: MetricFormat.bytes(file.size)).font(.system(size: 11, weight: .semibold, design: .monospaced))
+                Text(verbatim: MetricFormat.bytes(file.size)).dockFont(11, .semibold).monospacedDigit()
             }
             .lineLimit(1).frame(height: 26).contentShape(.rect)
         }
