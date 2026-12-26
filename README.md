@@ -99,9 +99,9 @@ Some readings go through private macOS interfaces, so Dockline cannot be on the 
 The library holds:
 
 - `DockWidgets(monitor:historyFolder:)`, with `start()`, `stop()`, `hasBatteries`, `openSettings` and an optional `openCleaner`;
-- `ActivityView(widgets:isVisible:)`, a large activity monitor for a window of yours, which `openActivity` shows from the metrics drawer;
+- `ActivityView(widgets:isVisible:)`, a large activity monitor for a window of yours, which `openActivity` shows from the metrics drawer, and `ActivityOverview`, its summary in five tiles;
 - `HostedWidget`, for a widget your app draws itself, through `widgets.vpn`;
-- `DockWidgetsSections`, `BatteryAlertsSection` and `BatteryDevicesSection`, the settings to place in a form;
+- `DockWidgetsSections`, `BatteryAlertsSection` and `BatteryDevicesSection`, the settings to place in a form, or `DockWidgetsStage` and `BatteryDevicesTable` to set them on a picture of the Dock and in a table;
 - `Monitor`, which samples the Mac once for the widgets and for the app around them;
 - `PrivacySettings.open()` and `PermissionGuide`, the card beside System Settings; `widgets.request(_:)` asks for one access of the widgets.
 

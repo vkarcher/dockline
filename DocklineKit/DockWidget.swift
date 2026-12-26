@@ -59,7 +59,7 @@ nonisolated enum DockWidgetForm: String, CaseIterable, Codable, Identifiable {
     case compact, full
 
     var id: Self { self }
-    var title: LocalizedStringResource { self == .compact ? "Compact" : "Complet" }
+    var title: LocalizedStringResource { self == .compact ? "Compacte" : "Complète" }
 }
 
 /// Where one widget sits; the order of the list is the order on screen, from left to right on each side.

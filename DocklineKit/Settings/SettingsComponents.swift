@@ -1,15 +1,15 @@
 import SwiftUI
 
-public struct ReorderButtons<Item: Identifiable>: View {
+struct ReorderButtons<Item: Identifiable>: View {
     @Binding var items: [Item]
     private let id: Item.ID
 
-    public init(items: Binding<[Item]>, id: Item.ID) {
+    init(items: Binding<[Item]>, id: Item.ID) {
         _items = items
         self.id = id
     }
 
-    public var body: some View {
+    var body: some View {
         ControlGroup {
             move(by: -1, "chevron.up", "Monter")
             move(by: 1, "chevron.down", "Descendre")

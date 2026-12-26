@@ -21,9 +21,9 @@ public nonisolated struct BatteryPreferences: Codable, Equatable, Sendable {
     var lowLevel = 20
 
     /// The devices to show, in the chosen order and under their chosen names; new ones come last.
-    func arranged(_ batteries: [DeviceBattery]) -> [DeviceBattery] {
+    func arranged(_ batteries: [DeviceBattery], withHidden: Bool = false) -> [DeviceBattery] {
         let ranks = Dictionary(devices.enumerated().map { ($0.element.id, $0.offset) }) { first, _ in first }
-        return batteries.enumerated().filter { battery in !(ranks[battery.element.id].map { devices[$0].isHidden } ?? false) }
+        return batteries.enumerated().filter { battery in withHidden || !(ranks[battery.element.id].map { devices[$0].isHidden } ?? false) }
             .sorted { (ranks[$0.element.id] ?? .max, $0.offset) < (ranks[$1.element.id] ?? .max, $1.offset) }
             .map { _, battery in
                 var battery = battery

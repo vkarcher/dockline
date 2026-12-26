@@ -8,12 +8,15 @@ public struct BatteryAlertsSection: View {
     public var body: some View {
         @Bindable var options = widgets.options
         Section("Alertes") {
-            Toggle("Batterie faible", isOn: $options.batteries.warnsWhenLow)
-                .onChange(of: options.batteries.warnsWhenLow) { _, isOn in if isOn { askForNotifications() } }
-            if options.batteries.warnsWhenLow {
-                Stepper(value: $options.batteries.lowLevel, in: 5...50, step: 5) {
-                    LabeledContent("Sous", value: MetricFormat.percent(Double(options.batteries.lowLevel) / 100))
+            LabeledContent {
+                if options.batteries.warnsWhenLow {
+                    Stepper("Seuil", value: $options.batteries.lowLevel, in: 5...50, step: 5).labelsHidden()
                 }
+                Toggle("Batterie faible", isOn: $options.batteries.warnsWhenLow).labelsHidden().toggleStyle(.switch)
+                    .onChange(of: options.batteries.warnsWhenLow) { _, isOn in if isOn { askForNotifications() } }
+            } label: {
+                Text("Batterie faible")
+                Text("Sous \(MetricFormat.percent(Double(options.batteries.lowLevel) / 100))")
             }
             Toggle("Charge terminée", isOn: $options.batteries.warnsWhenFull)
                 .onChange(of: options.batteries.warnsWhenFull) { _, isOn in if isOn { askForNotifications() } }
@@ -46,10 +49,7 @@ public struct BatteryDevicesSection: View {
                     ReorderButtons(items: $options.batteries.devices, id: device.id)
                 }
             }
-            Picker("Widget compact", selection: $options.batteries.pinned) {
-                Text("Le plus déchargé").tag(String?.none)
-                ForEach(options.batteries.devices) { Text(verbatim: $0.title).tag(String?.some($0.id)) }
-            }
+            CompactBatteryPicker(widgets: widgets)
         } header: {
             Text("Appareils")
         } footer: {

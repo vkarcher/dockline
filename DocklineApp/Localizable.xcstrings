@@ -13,6 +13,16 @@
     "%@ utilisés" : {
 
     },
+    "%@, %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%@, au-dessus de ton seuil de %@." : {
       "localizations" : {
         "fr" : {
@@ -88,10 +98,10 @@
     "30 j" : {
 
     },
-    "30 s" : {
+    "30 jours, sur ce Mac" : {
 
     },
-    "À ajouter dans Plugins" : {
+    "30 s" : {
 
     },
     "À suivre" : {
@@ -127,7 +137,13 @@
     "Afficher %@" : {
 
     },
+    "Afficher %@ dans la barre des menus" : {
+
+    },
     "Afficher %@ dans le widget" : {
+
+    },
+    "Afficher %@ dans le widget du Dock" : {
 
     },
     "Afficher le nom de la mesure" : {
@@ -161,6 +177,9 @@
 
     },
     "App" : {
+
+    },
+    "Appareil" : {
 
     },
     "Appareils" : {
@@ -238,6 +257,9 @@
     "Averses de neige" : {
 
     },
+    "Barre des menus" : {
+
+    },
     "Batterie" : {
 
     },
@@ -298,10 +320,16 @@
     "Choisir les calendriers…" : {
 
     },
+    "Choisir une ville…" : {
+
+    },
     "Choisis ta ville" : {
 
     },
     "Clique encore sur le widget." : {
+
+    },
+    "Clique pour renommer" : {
 
     },
     "Clique sur la loupe pour lancer un morceau" : {
@@ -313,16 +341,19 @@
     "Commencer par le lecteur et les paroles" : {
 
     },
-    "Compact" : {
+    "Compacte" : {
 
     },
-    "Complet" : {
+    "Complète" : {
 
     },
     "Connecte des AirPods, un iPhone ou un clavier." : {
 
     },
     "Côté" : {
+
+    },
+    "Côté du Dock" : {
 
     },
     "Coucher" : {
@@ -563,10 +594,16 @@
     "Max %@" : {
 
     },
+    "Me prévenir au-dessus de" : {
+
+    },
     "Mémoire" : {
 
     },
     "Mémoire presque pleine" : {
+
+    },
+    "Mesure" : {
 
     },
     "Mesure affichée" : {
@@ -644,6 +681,9 @@
     "Orage" : {
 
     },
+    "Ordre" : {
+
+    },
     "Ou Spotify, si tu l’utilises." : {
 
     },
@@ -696,6 +736,9 @@
 
     },
     "Pas assez de place" : {
+
+    },
+    "Pas assez de place à côté du Dock pour l’instant." : {
 
     },
     "Passer" : {
@@ -918,6 +961,9 @@
     "Sans titre" : {
 
     },
+    "Seuil" : {
+
+    },
     "Seule une position arrondie à 10 km part chez Open-Meteo." : {
 
     },
@@ -927,7 +973,7 @@
     "Sinon, le premier clic ouvre la file d’attente et les playlists." : {
 
     },
-    "Sous" : {
+    "Sous %@" : {
 
     },
     "Spotify ne donne pas sa file d’attente" : {
@@ -993,9 +1039,6 @@
     "Tu as ignoré les autres événements." : {
 
     },
-    "Une ligne par minute, gardée trente jours sur ce Mac." : {
-
-    },
     "Utilisateur" : {
 
     },
@@ -1014,6 +1057,12 @@
     "Vérifie ta connexion. Nouvel essai dans quelques minutes." : {
 
     },
+    "Vers la droite" : {
+
+    },
+    "Vers la gauche" : {
+
+    },
     "Version %@" : {
 
     },
@@ -1027,6 +1076,9 @@
 
     },
     "Widget compact" : {
+
+    },
+    "Widget du Dock" : {
 
     },
     "Widgets" : {

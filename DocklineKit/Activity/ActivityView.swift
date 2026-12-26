@@ -1,31 +1,31 @@
 import SwiftUI
 
-/// The activity monitor: every figure in sight on the left, one of them in full on the right with the apps behind it.
-/// The app that shows it owns the window.
-public struct ActivityView: View {
+/// The activity monitor, as a page of the host's window: one figure at a time, with the apps behind it. The figures are picked in
+/// the toolbar, which the page fills.
+public struct ActivityView<NetworkExtra: View>: View {
     private let widgets: DockWidgets
     private let isVisible: Bool
+    private let networkExtra: NetworkExtra
     @State private var query = ""
-    @FocusState private var isListFocused: Bool
-    @Environment(\.appearsActive) private var appearsActive
 
-    /// `isVisible` false stops every reading: a window behind another shows nothing.
-    public init(widgets: DockWidgets, isVisible: Bool = true) { (self.widgets, self.isVisible) = (widgets, isVisible) }
+    /// `isVisible` false stops every reading: a window behind another shows nothing. `networkExtra` goes under the network's figures.
+    public init(widgets: DockWidgets, isVisible: Bool = true, @ViewBuilder networkExtra: () -> NetworkExtra = { EmptyView() }) {
+        (self.widgets, self.isVisible, self.networkExtra) = (widgets, isVisible, networkExtra())
+    }
 
     public var body: some View {
         @Bindable var options = widgets.options
-        NavigationSplitView {
-            List(StatsPage.windowCases, selection: Binding($options.activityPage)) { page in
-                ActivitySidebarRow(monitor: widgets.monitor, page: page, isOnAccent: isListFocused && appearsActive && page == options.activityPage)
+        ActivityPage(widgets: widgets, page: options.activityPage, query: query, isVisible: isVisible, networkExtra: networkExtra)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("Mesure", selection: $options.activityPage) {
+                        ForEach(StatsPage.windowCases) { Text($0.windowTitle).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                }
             }
-            .focused($isListFocused)
-                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 320)
-        } detail: {
-            ActivityPage(widgets: widgets, page: options.activityPage, query: query, isVisible: isVisible)
-                .navigationTitle(Text(options.activityPage.windowTitle))
-        }
-        .searchable(text: $query, prompt: Text("Rechercher une app"))
-        .task(id: isVisible) { if isVisible { await widgets.monitor.watch(detailed: true) } }
+            .searchable(text: $query, prompt: Text("Rechercher une app"))
+            .task(id: isVisible) { if isVisible { await widgets.monitor.watch(detailed: true) } }
     }
 }
 
@@ -34,47 +34,17 @@ extension StatsPage {
     var windowTitle: LocalizedStringResource { self == .cpu ? "Processeur" : title }
 }
 
-/// Its own view, so that a new sample redraws the rows alone.
-private struct ActivitySidebarRow: View {
-    let monitor: Monitor
-    let page: StatsPage
-    /// On the accent colour, which hides the curve's own.
-    let isOnAccent: Bool
-
-    var body: some View {
-        let sample = monitor.samples.last, field = page.fields[0]
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 7) {
-                Image(systemName: page.symbol).font(.system(size: 13, weight: .medium)).frame(width: 18)
-                Text(page.windowTitle).fontWeight(.medium)
-                Spacer(minLength: 4)
-                Text(verbatim: figure(sample)).fontWeight(.bold).monospacedDigit()
-            }
-            .lineLimit(1)
-            LiveGraph(field: field, samples: monitor.paced, seconds: 60, style: .init(color: isOnAccent ? .white : nil),
-                      scale: field.isShare ? LiveGraphScale(top: 1) : nil).frame(height: 30)
-        }
-        .padding(.vertical, 5)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func figure(_ sample: MonitorSample?) -> String {
-        // The share of the disk says more than its size, already on the page.
-        page == .storage ? sample?.diskUsed.map(MetricFormat.percent) ?? MetricFormat.pending
-            : page == .memory ? sample?.figure(for: .memory) ?? MetricFormat.pending : StatsBreakdown(page, sample).figure
-    }
-}
-
-private struct ActivityPage: View {
+private struct ActivityPage<NetworkExtra: View>: View {
     let widgets: DockWidgets
     let page: StatsPage
     let query: String
     let isVisible: Bool
+    let networkExtra: NetworkExtra
 
     var body: some View {
         @Bindable var options = widgets.options
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline) {
                     ActivityHeadline(monitor: widgets.monitor, page: page)
                     Spacer()
@@ -86,14 +56,15 @@ private struct ActivityPage: View {
                 }
                 ActivityChart(widgets: widgets, page: page, isVisible: isVisible)
                 ActivityFigures(monitor: widgets.monitor, page: page)
+                if page == .network { networkExtra }
             }
-            .padding(.horizontal, 20).padding(.top, 6).padding(.bottom, 14)
+            .padding(.horizontal, 32).padding(.bottom, 14)
             if page == .storage {
                 ScrollView {
-                    StorageDetails(openCleaner: widgets.openCleaner).environment(\.dockScale, 1.15).padding(.horizontal, 20).padding(.bottom, 20)
+                    StorageDetails(openCleaner: widgets.openCleaner).environment(\.dockScale, 1.2).padding(.horizontal, 32).padding(.bottom, 28)
                 }
             } else {
-                ActivityTable(usages: widgets.usages, page: page, query: query).id(page)
+                ActivityTable(usages: widgets.usages, page: page, query: query).padding(.horizontal, 14).id(page)
             }
         }
         .task(id: [isVisible, page == .network, page == .storage]) {
@@ -109,8 +80,8 @@ private struct ActivityHeadline: View {
     var body: some View {
         let text = StatsBreakdown(page, monitor.samples.last)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(verbatim: text.figure).font(.system(size: 30, weight: .bold)).monospacedDigit()
-            Text(verbatim: text.detail).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary).monospacedDigit()
+            Text(verbatim: text.figure).font(.system(size: 34, weight: .bold)).monospacedDigit()
+            Text(verbatim: text.detail).font(.title3).foregroundStyle(.secondary).monospacedDigit()
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)

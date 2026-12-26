@@ -44,8 +44,8 @@ struct BatteriesWidget: View {
 }
 
 extension DeviceBatteries {
-    public func shown(_ options: DockWidgetOptions) -> [DeviceBattery] {
-        options.batteries.arranged(devices)
+    public func shown(_ options: DockWidgetOptions, withHidden: Bool = false) -> [DeviceBattery] {
+        options.batteries.arranged(devices, withHidden: withHidden)
     }
 }
 
