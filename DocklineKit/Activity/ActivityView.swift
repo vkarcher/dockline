@@ -14,18 +14,22 @@ public struct ActivityView<NetworkExtra: View>: View {
     }
 
     public var body: some View {
-        @Bindable var options = widgets.options
-        ActivityPage(widgets: widgets, page: options.activityPage, query: query, isVisible: isVisible, networkExtra: networkExtra)
+        ActivityPage(widgets: widgets, query: query, isVisible: isVisible, networkExtra: networkExtra)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Mesure", selection: $options.activityPage) {
-                        ForEach(StatsPage.windowCases) { Text($0.windowTitle).tag($0) }
-                    }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                }
+                // Alone in reading the page: the whole bar would be laid out again during the slide.
+                ToolbarItem(placement: .principal) { ActivityTabs(options: widgets.options) }
             }
             .searchable(text: $query, prompt: Text("Rechercher une app"))
             .task(id: isVisible) { if isVisible { await widgets.monitor.watch(detailed: true) } }
+    }
+}
+
+private struct ActivityTabs: View {
+    @Bindable var options: DockWidgetOptions
+
+    var body: some View {
+        Picker("Mesure", selection: $options.activityPage) { ForEach(StatsPage.windowCases) { Text($0.windowTitle).tag($0) } }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
     }
 }
 
@@ -36,13 +40,15 @@ extension StatsPage {
 
 private struct ActivityPage<NetworkExtra: View>: View {
     let widgets: DockWidgets
-    let page: StatsPage
     let query: String
     let isVisible: Bool
     let networkExtra: NetworkExtra
+    /// The page whose list shows. It follows once the tabs have slid: sorting or building the table would freeze them half way.
+    @State private var listed: StatsPage?
 
     var body: some View {
         @Bindable var options = widgets.options
+        let page = options.activityPage, list = listed ?? page
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .firstTextBaseline) {
@@ -59,16 +65,24 @@ private struct ActivityPage<NetworkExtra: View>: View {
                 if page == .network { networkExtra }
             }
             .padding(.horizontal, 32).padding(.bottom, 14)
-            if page == .storage {
-                ScrollView {
-                    StorageDetails(openCleaner: widgets.openCleaner).environment(\.dockScale, 1.2).padding(.horizontal, 32).padding(.bottom, 28)
+            Group {
+                if list == .storage {
+                    ScrollView {
+                        StorageDetails(openCleaner: widgets.openCleaner).environment(\.dockScale, 1.2).padding(.horizontal, 32).padding(.bottom, 28)
+                    }
+                } else {
+                    ActivityTable(usages: widgets.usages, page: list, query: query).padding(.horizontal, 14).id(list == .network)
                 }
-            } else {
-                ActivityTable(usages: widgets.usages, page: page, query: query).padding(.horizontal, 14).id(page)
             }
+            // Another page's kind of list never shows under this one's figures.
+            .opacity([.network, .storage].contains { ($0 == page) != ($0 == list) } ? 0 : 1)
         }
-        .task(id: [isVisible, page == .network, page == .storage]) {
-            if isVisible, page != .storage { await widgets.usages.watch(network: page == .network) }
+        .task(id: page) {
+            if listed != nil { try? await Task.sleep(for: .milliseconds(250)) }
+            if !Task.isCancelled { listed = page }
+        }
+        .task(id: [isVisible, list == .network, list == .storage]) {
+            if isVisible, list != .storage { await widgets.usages.watch(network: list == .network) }
         }
     }
 }

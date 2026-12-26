@@ -15,12 +15,15 @@ struct ActivityTable: View {
 
     init(usages: AppUsages, page: StatsPage, query: String) {
         (self.usages, self.page, self.query) = (usages, page, query)
-        let first = switch page {
-        case .memory: KeyPathComparator(\AppUsage.memory, order: .reverse)
-        case .network: KeyPathComparator(\AppUsage.down, order: .reverse)
-        default: KeyPathComparator(\AppUsage.cpu, order: .reverse)
+        _order = State(initialValue: Self.order(of: page))
+    }
+
+    private static func order(of page: StatsPage) -> [KeyPathComparator<AppUsage>] {
+        switch page {
+        case .memory: [KeyPathComparator(\AppUsage.memory, order: .reverse)]
+        case .network: [KeyPathComparator(\AppUsage.down, order: .reverse)]
+        default: [KeyPathComparator(\AppUsage.cpu, order: .reverse)]
         }
-        _order = State(initialValue: [first])
     }
 
     var body: some View {
@@ -37,6 +40,8 @@ struct ActivityTable: View {
         .onChange(of: usages.all, initial: true) {
             if page == .network, usages.hasNetwork { talkers.formUnion(usages.all.lazy.filter { ($0.down ?? 0) + ($0.up ?? 0) > 0 }.map(\.id)) }
         }
+        // The table stays from one page to the next: a new one would freeze the slide of the tabs.
+        .onChange(of: page) { order = Self.order(of: page) }
         .confirmationDialog(quitting.map(question) ?? Text(verbatim: ""), isPresented: Binding { quitting != nil } set: { if !$0 { quitting = nil } }, presenting: quitting) { usage in
             Button { usages.quit(usage) } label: { usage.quitTitle }
             Button("Forcer à quitter", role: .destructive) { usages.quit(usage, force: true) }
