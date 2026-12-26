@@ -23,6 +23,10 @@
   opens it through `openActivity`. Without it the drawer keeps leading to Apple's Activity Monitor, as Dockline alone does.
 - Pages for a host's window (2026-12-26): `ActivityView` carries its own toolbar, `ActivityOverview` sums it up, `DockWidgetsStage` sets the
   widgets on a picture of the Dock. Dockline alone keeps its form.
+- Stage (Victor, 2026-12-26: a drag that shows where it lands, a selection the size of the widget, more motion): the widgets stand in their
+  own form, at the proportions of the bar. A dragged one follows the pointer, the others make way and a dashed slot marks its place; the
+  order is saved at the drop only, and a drop outside the picture changes nothing. One outline slides from a widget to the next. The height
+  depends on the window alone: following the forms, it redrew every widget at each frame of a size change.
 - An hour of history is an hour of use (2026-12-25): sleeps are cut out and marked, longer ranges go by the clock.
 - Metrics drawer (2026-12-25): the first click opens it in full, as the calendar and the music do; a choice made before is kept.
 - Network page (2026-12-25): only apps that exchanged data since it opened, a search reaches the others. A row that goes quiet stays in place.
