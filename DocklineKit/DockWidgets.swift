@@ -130,6 +130,18 @@ public final class DockWidgets {
         visibilityDidChange()
     }
 
+    /// Room on the Dock's line for something `aspect` times as wide as the Dock is high, past the widgets; nil without any, or without the Dock.
+    public func freeSpot(aspect: CGFloat) -> CGRect? {
+        guard let geometry = DockObserver.currentPlace() else { return nil }
+        for side in [DockSide.right, .left] {
+            let strip = geometry.strip(side), width = (strip.height * aspect).rounded(), placed = laidOut[side] ?? []
+            let taken = placed.isEmpty ? 0 : barSize.width(placed) + DockWidgetMetrics.spacing
+            let x = DockWidgetMetrics.hugsTrailing(side, in: geometry) ? strip.maxX - taken - width : strip.minX + taken
+            if x >= strip.minX, x + width <= strip.maxX { return CGRect(x: x, y: strip.minY, width: width, height: strip.height) }
+        }
+        return nil
+    }
+
     /// The desktop comes or goes, and the Dock with it.
     func desktopDidMove(isSliding: Bool) {
         guard isSliding != dock.isSliding || !isSliding else { return }

@@ -42,6 +42,11 @@ final class DockObserver: NSObject {
         refresh()
     }
 
+    /// Where it is right now, read once without watching it; nil while it is hidden or away.
+    static func currentPlace() -> DockGeometry? {
+        DockObserver {}.current(atRest: true).0
+    }
+
     private func mouseWentDown() {
         let isOnDock = geometry?.frame.insetBy(dx: -10, dy: -10).contains(NSEvent.mouseLocation) == true
         if isOnDock || NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.systempreferences" { refresh() }
@@ -115,7 +120,7 @@ final class DockObserver: NSObject {
         let dock = AXUIElementCreateApplication(pid)
         // A busy Dock must not hold the main thread for AX's default 6 s.
         AXUIElementSetMessagingTimeout(dock, 0.2)
-        attachTiles(of: dock, pid: pid)
+        if !tokens.isEmpty { attachTiles(of: dock, pid: pid) }
         // The application's own answer to autohide: such a Dock comes and goes with the pointer, the widgets would flicker.
         guard UserDefaults(suiteName: "com.apple.dock")?.bool(forKey: "autohide") != true else { return (nil, 0) }
         // A Dock too busy to answer, or starting again, has not moved: the widgets stay where they are.
