@@ -90,13 +90,16 @@ nonisolated struct DockWidgetPlacement: Codable, Equatable, Identifiable {
 }
 
 nonisolated enum DockLayout {
+    /// Full widgets that share a side fill it exactly, but for the rounding.
+    private static let tolerance: CGFloat = 0.01
+
     /// The indices kept when items of these widths share a length: in order, skipping each one that no longer fits.
     static func fitting(_ widths: [CGFloat], spacing: CGFloat, into length: CGFloat) -> [Int] {
         var used: CGFloat = 0
         var kept: [Int] = []
         for (index, width) in widths.enumerated() {
             let next = used + (kept.isEmpty ? 0 : spacing) + width
-            guard next <= length else { continue }
+            guard next <= length + tolerance else { continue }
             used = next
             kept.append(index)
         }
@@ -122,16 +125,47 @@ nonisolated enum DockLayout {
         return (laidOut, Set(placements.map(\.widget)).subtracting(placed))
     }
 
-    /// Rather than lose a widget, the full ones turn compact, from the end of the side that is short of room.
+    /// Whether a side has room for every widget placed there.
+    static func holds(_ side: DockSide, _ placements: [DockWidgetPlacement], height: CGFloat, lengths: [DockSide: CGFloat]) -> Bool {
+        DockBarSize(height: height, holding: placements, lengths: lengths).width(placements.filter { $0.side == side }) <= (lengths[side] ?? 0) + tolerance
+    }
+
+    /// `order` as the Dock can show it: the widget it moves, enlarges or brings back turns compact on a side short of room, or stays as it was.
+    static func settled(_ order: [DockWidgetPlacement], changing widget: DockWidget, from current: [DockWidgetPlacement],
+                        laidOut: ([DockWidgetPlacement]) -> [DockSide: [DockWidgetPlacement]]) -> (order: [DockWidgetPlacement], notice: RoomNotice?) {
+        guard let old = current.first(where: { $0.widget == widget }), let index = order.firstIndex(where: { $0.widget == widget }) else { return (order, nil) }
+        let new = order[index], needsRoom = new.side != old.side || new.form == .full && old.form == .compact || !old.isShown
+        guard new.isShown, needsRoom else { return (order, nil) }
+        let before = laidOut(current)
+        /// It stands where it was put, and costs the others neither their side nor their size.
+        func fits(_ order: [DockWidgetPlacement]) -> Bool {
+            let after = laidOut(order)
+            func keeps(_ other: DockWidgetPlacement, on side: DockSide) -> Bool {
+                after[side]?.contains { $0.widget == other.widget && ($0.form == other.form || other.form == .compact) } == true
+            }
+            return after[new.side]?.contains(order[index]) == true && DockSide.allCases.allSatisfy { side in
+                before[side, default: []].allSatisfy { $0.widget == widget || keeps($0, on: side) || keeps($0, on: $0.side) }
+            }
+        }
+        if fits(order) { return (order, nil) }
+        var smaller = order
+        smaller[index].form = .compact
+        return smaller != order && smaller != current && fits(smaller) ? (smaller, .compact(new.side)) : (current, .refused(new.side))
+    }
+
+    /// Rather than send a widget to the other side or lose it, the full ones turn compact, from the end of the side that is short of room.
     static func fitted(_ wanted: [DockWidgetPlacement], height: CGFloat, lengths: [DockSide: CGFloat])
         -> (size: DockBarSize, laidOut: [DockSide: [DockWidgetPlacement]], leftOut: Set<DockWidget>) {
         var placements = wanted
         while true {
+            let short = DockSide.allCases.filter { !holds($0, placements, height: height, lengths: lengths) }
+            if let last = placements.lastIndex(where: { $0.form == .full && short.contains($0.side) }) {
+                placements[last].form = .compact
+                continue
+            }
             let size = DockBarSize(height: height, holding: placements, lengths: lengths)
             let (laidOut, leftOut) = arranged(placements, lengths: lengths, spacing: DockWidgetMetrics.spacing) { size.width($0.form) }
-            let short = Set(placements.filter { leftOut.contains($0.widget) }.map(\.side))
-            guard let last = placements.lastIndex(where: { $0.form == .full && short.contains($0.side) }) else { return (size, laidOut, leftOut) }
-            placements[last].form = .compact
+            return (size, laidOut, leftOut)
         }
     }
 }

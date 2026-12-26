@@ -46,6 +46,8 @@ nonisolated struct DockGeometry: Equatable {
         }
     }
 
+    var lengths: [DockSide: CGFloat] { [.left: strip(.left).width, .right: strip(.right).width] }
+
     /// The strip free for the widgets on one side: beside a bottom Dock, on its line. A side Dock leaves no room beside it,
     /// so both strips share the bottom edge of the rest of the screen, at the Dock's own thickness.
     func strip(_ side: DockSide) -> CGRect {

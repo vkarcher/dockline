@@ -36,6 +36,32 @@ enum DockCompleteSelfCheck {
         precondition(DockBarSize(height: 96, holding: placements, lengths: [.left: 500, .right: 600]).fullWidth == 280, "never narrower than the drawer")
         let tight = DockLayout.fitted(placements, height: 48, lengths: [.left: 420, .right: 100])
         precondition(tight.leftOut.isEmpty && tight.laidOut[.left]?.map(\.form) == [.full, .compact, .compact], "compact rather than gone")
+        let crowded = [DockWidgetPlacement(widget: .weather, side: .left, form: .compact), .init(widget: .stats, side: .right, form: .full),
+                       .init(widget: .batteries, side: .right, form: .compact), .init(widget: .music, side: .right, form: .compact)]
+        let own = DockLayout.fitted(crowded, height: 48, lengths: [.left: 545, .right: 200])
+        precondition(own.laidOut[.right]?.map(\.form) == [.compact, .compact, .compact] && own.laidOut[.left]?.count == 1, "compact on its own side rather than across")
+
+        func settled(_ widget: DockWidget, room: CGFloat = 200, _ change: (inout DockWidgetPlacement) -> Void) -> (form: DockWidgetForm?, side: DockSide?, notice: RoomNotice?) {
+            var order = crowded
+            for index in order.indices where order[index].widget == widget { change(&order[index]) }
+            let result = DockLayout.settled(order, changing: widget, from: crowded) { DockLayout.fitted($0.filter(\.isShown), height: 48, lengths: [.left: room, .right: 200]).laidOut }
+            let placed = result.order.first { $0.widget == widget }
+            return (placed?.form, placed?.side, result.notice)
+        }
+        precondition(settled(.stats, room: 545) { $0.side = .left } == (.full, .left, nil), "room for a full one")
+        precondition(settled(.stats) { $0.side = .left } == (.compact, .left, .compact(.left)), "it moves, smaller")
+        precondition(settled(.stats, room: 100) { $0.side = .left } == (.full, .right, .refused(.left)), "it stays where it was")
+        precondition(settled(.music) { $0.form = .full } == (.compact, .right, .refused(.right)), "no room to grow")
+        precondition(settled(.stats) { $0.form = .compact } == (.compact, .right, nil), "always free to shrink, on a side too full")
+        precondition(settled(.stats) { $0.isShown = false }.notice == nil, "always free to go")
+        let pushing = DockLayout.settled(crowded.map { $0.widget == .weather ? .init(widget: .weather, side: .right, form: .compact) : $0 }, changing: .weather, from: crowded) {
+            DockLayout.fitted($0, height: 48, lengths: [.left: 545, .right: 170]).laidOut
+        }
+        precondition(pushing.notice == .refused(.right), "it pushes no other widget across the Dock")
+        var hidden = crowded
+        hidden[2].isShown = false
+        let back = DockLayout.settled(crowded, changing: .batteries, from: hidden) { DockLayout.fitted($0.filter(\.isShown), height: 48, lengths: [.left: 200, .right: 200]).laidOut }
+        precondition(back.notice == nil, "back beside a full widget the Dock already shows compact")
     }
 
     private static func processes() {

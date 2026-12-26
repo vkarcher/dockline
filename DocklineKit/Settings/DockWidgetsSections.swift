@@ -49,7 +49,7 @@ private struct DockPlacementSection: View {
         } header: {
             Text("Widgets")
         } footer: {
-            Text("De haut en bas ici, de gauche à droite à côté du Dock. Un widget qui ne tient pas passe de l’autre côté. Clic droit sur un widget pour ses propres choix.")
+            Text("De haut en bas ici, de gauche à droite à côté du Dock. Un widget qui ne tient pas passe en compact, puis de l’autre côté. Clic droit sur un widget pour ses propres choix.")
         }
     }
 }

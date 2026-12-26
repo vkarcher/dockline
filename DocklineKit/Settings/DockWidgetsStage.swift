@@ -8,13 +8,17 @@ public struct DockWidgetsStage<Backdrop: View>: View {
     private let backdrop: Backdrop
     @State private var drag: StageDrag?
     @State private var hovered: DockWidget?
+    /// Held above the Dock long enough for a drop to remove it.
+    @State private var isRemoving = false
     /// Falls back by itself when macOS takes the drag away, which ends no gesture.
     @GestureState private var isHeld = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static var height: CGFloat { 158 }
+    private static var height: CGFloat { 190 }
     /// Leaves room for the names.
     private static var bottom: CGFloat { height - 40 }
+    /// How far above its place a widget leaves the Dock.
+    private static var lift: CGFloat { 50 }
     private static var space: NamedCoordinateSpace { .named("stage") }
 
     public init(widgets: DockWidgets, selection: Binding<DockWidget>, @ViewBuilder backdrop: () -> Backdrop) {
@@ -30,19 +34,40 @@ public struct DockWidgetsStage<Backdrop: View>: View {
             let layout = StageLayout(width: proxy.size.width, bottom: Self.bottom, placements: placements)
             ZStack(alignment: .topLeading) {
                 dock(layout)
-                if let drag, let slot = layout.frames[drag.widget] { landing(slot, layout).transition(.opacity) }
-                ForEach(DockSide.allCases.flatMap { side in widgets.offered.filter { $0.side == side } }) { tile($0, layout, width: proxy.size.width) }
+                if let drag, !isRemoving, let slot = layout.frames[drag.widget] { landing(slot, layout).transition(.opacity) }
+                ForEach(DockSide.allCases.flatMap { side in widgets.offered.filter { $0.side == side } }) { offered in
+                    tile(placements.first { $0.widget == offered.widget } ?? offered, layout, width: proxy.size.width)
+                }
                 ring(layout).zIndex(2)
+                if let notice = drag == nil ? widgets.roomNotice : drag?.notice {
+                    StageLabel(text: notice.text).frame(maxWidth: .infinity).padding(.top, 12).transition(.opacity).zIndex(3)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .coordinateSpace(Self.space)
             .animation(motion(.easeOut(duration: 0.15)), value: drag == nil)
+            .animation(.easeOut(duration: 0.2), value: drag == nil ? widgets.roomNotice : drag?.notice)
+            .animation(motion(.easeOut(duration: 0.15)), value: isRemoving)
         }
         .frame(height: Self.height)
         .onChange(of: isHeld) { if !isHeld { drag = nil } }
+        .task(id: drag?.isAway == true) {
+            isRemoving = false
+            guard drag?.isAway == true else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { isRemoving = true }
+        }
+        .onDisappear { widgets.roomNotice = nil }
+        .task(id: widgets.roomNotices) {
+            guard let notice = widgets.roomNotice else { return }
+            AccessibilityNotification.Announcement(String(localized: notice.text)).post()
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { widgets.roomNotice = nil }
+        }
         .background { Color.clear.overlay { backdrop }.clipped() }
         .clipShape(.rect(cornerRadius: 24, style: .continuous))
         .sensoryFeedback(trigger: drag?.placements) { $0 != nil && $1 != nil ? .alignment : nil }
+        .sensoryFeedback(.levelChange, trigger: isRemoving) { $1 }
     }
 
     private func motion(_ animation: Animation) -> Animation? { reduceMotion ? nil : animation }
@@ -56,7 +81,15 @@ public struct DockWidgetsStage<Backdrop: View>: View {
     /// Under the pointer while it is dragged, else at its place.
     private func frame(of widget: DockWidget, _ layout: StageLayout) -> CGRect {
         guard let drag, drag.widget == widget else { return layout.frames[widget] ?? .zero }
-        return drag.origin.offsetBy(dx: drag.translation.width, dy: drag.translation.height)
+        let width = layout.frames[widget]?.width ?? drag.origin.width
+        // It stops under the label that removes it.
+        return CGRect(x: drag.origin.midX + drag.translation.width - width / 2, y: max(drag.origin.minY + drag.translation.height, 44), width: width, height: drag.origin.height)
+    }
+
+    /// Keeps the pointer on the same part of a widget that turns compact.
+    private func shift(of widget: DockWidget, width: CGFloat) -> CGFloat {
+        guard let drag, drag.widget == widget else { return 0 }
+        return drag.grip * (1 - width / drag.origin.width)
     }
 
     /// It rises like an icon of the Dock, and a little more once taken.
@@ -79,6 +112,10 @@ public struct DockWidgetsStage<Backdrop: View>: View {
                     .modifier(DockSurface(radius: radius))
                     .saturation(placement.isShown ? 1 : 0).opacity(placement.isShown ? 1 : 0.45)
                     .shadow(color: .black.opacity(isDragged ? 0.4 : 0), radius: 14, y: 8)
+                    .opacity(isDragged && isRemoving ? 0.6 : 1)
+                    .overlay(alignment: .top) {
+                        if isDragged, isRemoving { StageLabel(text: "Supprimer").offset(y: -32).transition(.opacity) }
+                    }
                     .scaleEffect(scale(of: widget), anchor: .bottom)
                 Text(widget.title).font(.system(size: 11, weight: isChosen ? .bold : .medium)).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.6), radius: 3).lineLimit(1).minimumScaleFactor(0.65)
@@ -96,11 +133,17 @@ public struct DockWidgetsStage<Backdrop: View>: View {
         .contextMenu {
             Button("Vers la gauche") { step(placement, -1) }
             Button("Vers la droite") { step(placement, 1) }
+            Divider()
+            Button(placement.isShown ? "Supprimer du Dock" : "Remettre dans le Dock") { toggle(widget) }
         }
         .accessibilityLabel(Text(widget.title)).accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityAction(named: Text("Vers la gauche")) { step(placement, -1) }
         .accessibilityAction(named: Text("Vers la droite")) { step(placement, 1) }
-        .offset(x: frame.minX, y: frame.minY)
+        .accessibilityAction(named: Text(placement.isShown ? "Supprimer du Dock" : "Remettre dans le Dock")) { toggle(widget) }
+        .offset(x: shift(of: widget, width: frame.width))
+        .animation(settling, value: placement.form)
+        // By its centre, so that a change of size keeps it under the pointer.
+        .position(x: frame.midX, y: frame.minY + (frame.height + 23) / 2)
         .animation(isDragged ? nil : settling, value: frame)
         .zIndex(isChosen ? 1 : 0)
     }
@@ -113,7 +156,9 @@ public struct DockWidgetsStage<Backdrop: View>: View {
             .frame(width: frame.width + 2 * gap, height: frame.height + 2 * gap)
             .scaleEffect(scale(of: chosen), anchor: .bottom)
             .animation(motion(.spring(duration: 0.28, bounce: 0.3)), value: scale(of: chosen))
-            .offset(x: frame.minX - gap, y: frame.minY - gap)
+            .offset(x: shift(of: chosen, width: frame.width))
+            .animation(settling, value: frame.width)
+            .position(x: frame.midX, y: frame.midY)
             .animation(drag == nil ? settling : nil, value: frame)
             .opacity(layout.frames[chosen] == nil ? 0 : 1)
             .allowsHitTesting(false).accessibilityHidden(true)
@@ -142,7 +187,6 @@ public struct DockWidgetsStage<Backdrop: View>: View {
         .frame(width: layout.dock.width, height: side)
         .modifier(DockSurface(radius: DockWidgetMetrics.radius(height: side)))
         .offset(x: layout.dock.minX, y: layout.dock.minY)
-        .animation(settling, value: layout.dock)
         .accessibilityHidden(true)
     }
 
@@ -153,15 +197,29 @@ public struct DockWidgetsStage<Backdrop: View>: View {
             .updating($isHeld) { _, isHeld, _ in isHeld = true }
             .onChanged { value in
                 guard let origin = drag?.origin ?? layout.frames[widget] else { return }
-                // Taken out of the picture, it goes back where it was.
+                // Taken out of the picture or above the Dock, it goes back where it was.
+                let isLifted = value.translation.height < -Self.lift
                 let isInside = CGRect(x: 0, y: 0, width: width, height: Self.height).insetBy(dx: -12, dy: -12).contains(value.location)
-                let order = isInside ? StageLayout.nearest(widget, to: origin.midX + value.translation.width, width: width, placements: widgets.placements, offered: widgets.offered)
-                    : widgets.placements
-                drag = StageDrag(widget: widget, origin: origin, translation: value.translation, placements: order)
+                let grip = value.startLocation.x - origin.midX
+                let order = !isInside || isLifted ? widgets.placements
+                    : StageLayout.nearest(widget, width: width, placements: widgets.placements, offered: widgets.offered) { order, layout in
+                        // The place of the widget as it would be drawn there: compact, it stays under the pointer.
+                        let settled = widgets.settled(order, changing: widget)
+                        let frame = layout(settled.notice.isRefusal ? order : settled.order), drawn = grip * (1 - frame.width / origin.width)
+                        return abs(frame.midX - origin.midX - value.translation.width - drawn)
+                    }
+                let settled = widgets.settled(order, changing: widget)
+                drag = StageDrag(widget: widget, origin: origin, grip: grip, translation: value.translation,
+                                 placements: settled.order, notice: settled.notice, isAway: isLifted && widgets.isShown(widget))
             }
             .onEnded { _ in
                 withAnimation(settling) {
-                    if let order = drag?.placements, order != widgets.placements { widgets.placements = order }
+                    if let drag, drag.isAway, isRemoving {
+                        widgets.setShown(drag.widget, false)
+                    } else if let drag {
+                        widgets.roomNotice = drag.notice
+                        if drag.placements != widgets.placements { widgets.placements = drag.placements }
+                    }
                     drag = nil
                     selection = widget
                 }
@@ -181,7 +239,15 @@ public struct DockWidgetsStage<Backdrop: View>: View {
 
     private func move(_ widget: DockWidget, to side: DockSide, at index: Int) {
         selection = widget
-        widgets.placements = widgets.placements.moving(widget, to: side, at: index, among: widgets.offered)
+        widgets.place(widgets.placements.moving(widget, to: side, at: index, among: widgets.offered), changing: widget)
+    }
+
+    private func toggle(_ widget: DockWidget) {
+        selection = widget
+        var order = widgets.placements
+        guard let index = order.firstIndex(where: { $0.widget == widget }) else { return }
+        order[index].isShown.toggle()
+        widgets.place(order, changing: widget)
     }
 }
 
@@ -189,8 +255,12 @@ public struct DockWidgetsStage<Backdrop: View>: View {
 private struct StageDrag {
     let widget: DockWidget
     let origin: CGRect
+    /// From its centre to the pointer that took it.
+    let grip: CGFloat
     let translation: CGSize
     let placements: [DockWidgetPlacement]
+    let notice: RoomNotice?
+    let isAway: Bool
 }
 
 private struct StageButtonStyle: ButtonStyle {
@@ -208,17 +278,23 @@ extension DockWidgets {
 public struct DockWidgetSections: View {
     private let widgets: DockWidgets
     private let widget: DockWidget
+    /// A choice without room for it: its control shows it a moment, then goes back, which it would not do for a value that never changed.
+    @State private var refused: DockWidgetPlacement?
 
     public init(widgets: DockWidgets, widget: DockWidget) { (self.widgets, self.widget) = (widgets, widget) }
 
     public var body: some View {
-        if let placement = widgets.placements.first(where: { $0.widget == widget }) {
+        if let placement = refused ?? widgets.placements.first(where: { $0.widget == widget }) {
             Section {
                 Picker("Taille", selection: choice(placement.form) { $0.form = $1 }) { ForEach(DockWidgetForm.allCases) { Text($0.title).tag($0) } }
                 Picker("Côté du Dock", selection: choice(placement.side) { $0.side = $1 }) { ForEach(DockSide.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented)
             } header: {
                 Text(widget.title)
+                    .task(id: refused) {
+                        try? await Task.sleep(for: .milliseconds(300))
+                        if !Task.isCancelled { refused = nil }
+                    }
                 Spacer()
                 Toggle(isOn: choice(placement.isShown) { $0.isShown = $1 }) { Text(widget.title) }.toggleStyle(.switch).labelsHidden()
             } footer: {
@@ -239,7 +315,13 @@ public struct DockWidgetSections: View {
     }
 
     private func choice<Value>(_ value: Value, _ change: @escaping (inout DockWidgetPlacement, Value) -> Void) -> Binding<Value> {
-        Binding(get: { value }, set: { new in widgets.update(widget) { change(&$0, new) } })
+        Binding(get: { value }, set: { new in
+            var order = widgets.placements
+            guard let index = order.firstIndex(where: { $0.widget == widget }) else { return }
+            change(&order[index], new)
+            widgets.place(order, changing: widget)
+            if widgets.roomNotice.isRefusal { refused = order[index] }
+        })
     }
 }
 

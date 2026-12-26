@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// Where the widgets and the Dock stand on the stage: the proportions of the real bar, centred.
+/// Where the widgets and the Dock stand on the stage: the proportions of the real bar, around a Dock that never moves.
 nonisolated struct StageLayout: Equatable {
     let size: DockBarSize
     let dock: CGRect
@@ -14,37 +14,41 @@ nonisolated struct StageLayout: Equatable {
 
     /// `bottom` is where the bar rests.
     init(width: CGFloat, bottom: CGFloat, placements: [DockWidgetPlacement]) {
-        let full = CGFloat(placements.count { $0.form == .full }), compact = CGFloat(placements.count) - full
-        let room = width - 2 * Self.margin - Self.spacing * CGFloat(placements.count), fullRatio = DockWidgetMetrics.fullWidth / DockBarSize.reference
-        // Like the real Dock, no widget changes the height of the others; the full ones share what is left.
+        let fullRatio = DockWidgetMetrics.fullWidth / DockBarSize.reference
+        // Like the real Dock, no widget changes the height of the others; the full ones share what is left on their side.
         let height = min(max(width * 0.052, Self.heights.lowerBound), Self.heights.upperBound)
-        let widest = full > 0 ? (room - height * (compact + Self.dockRatio)) / full : 0
+        let dock = CGRect(x: (width - height * Self.dockRatio) / 2, y: bottom - height, width: height * Self.dockRatio, height: height)
+        let widest = DockSide.allCases.compactMap { side -> CGFloat? in
+            let forms = placements.filter { $0.side == side }.map(\.form), full = CGFloat(forms.count { $0 == .full }), count = CGFloat(forms.count)
+            return full > 0 ? (dock.minX - Self.margin - Self.spacing * count - height * (count - full)) / full : nil
+        }.min() ?? 0
         let size = DockBarSize(height: height, fullWidth: max(height, min(height * fullRatio, widest)))
 
-        let widths = placements.map { size.width($0.form) }, dockWidth = height * Self.dockRatio
-        var x = (width - widths.reduce(dockWidth, +) - Self.spacing * CGFloat(placements.count)) / 2
-        func next(_ width: CGFloat) -> CGRect {
-            defer { x += width + Self.spacing }
-            return CGRect(x: x, y: bottom - height, width: width, height: height)
-        }
         var frames: [DockWidget: CGRect] = [:]
-        for placement in placements where placement.side == .left { frames[placement.widget] = next(size.width(placement.form)) }
-        let dock = next(dockWidth)
-        for placement in placements where placement.side == .right { frames[placement.widget] = next(size.width(placement.form)) }
+        var x = dock.minX
+        for placement in placements.reversed() where placement.side == .left {
+            x -= Self.spacing + size.width(placement.form)
+            frames[placement.widget] = CGRect(x: x, y: dock.minY, width: size.width(placement.form), height: height)
+        }
+        x = dock.maxX
+        for placement in placements where placement.side == .right {
+            frames[placement.widget] = CGRect(x: x + Self.spacing, y: dock.minY, width: size.width(placement.form), height: height)
+            x += Self.spacing + size.width(placement.form)
+        }
         (self.size, self.dock, self.frames) = (size, dock, frames)
     }
 
-    /// The order in which `widget` would rest the closest to `x`, its centre under the pointer.
-    static func nearest(_ widget: DockWidget, to x: CGFloat, width: CGFloat, placements: [DockWidgetPlacement], offered: [DockWidgetPlacement]) -> [DockWidgetPlacement] {
+    /// The order in which `widget` would rest the closest to where it is held: `distance` measures it for an order, from its frame on the stage.
+    static func nearest(_ widget: DockWidget, width: CGFloat, placements: [DockWidgetPlacement], offered: [DockWidgetPlacement],
+                        distance: ([DockWidgetPlacement], ([DockWidgetPlacement]) -> CGRect) -> CGFloat) -> [DockWidgetPlacement] {
         let names = Set(offered.map(\.widget))
         let orders = DockSide.allCases.flatMap { side in
             (0...offered.count { $0.side == side && $0.widget != widget }).map { placements.moving(widget, to: side, at: $0, among: offered) }
         }
-        func distance(_ order: [DockWidgetPlacement]) -> CGFloat {
-            let layout = StageLayout(width: width, bottom: 0, placements: order.filter { names.contains($0.widget) })
-            return abs((layout.frames[widget]?.midX ?? .infinity) - x)
+        func frame(_ order: [DockWidgetPlacement]) -> CGRect {
+            StageLayout(width: width, bottom: 0, placements: order.filter { names.contains($0.widget) }).frames[widget] ?? .zero
         }
-        let best = orders.map { ($0, distance($0)) }.min { $0.1 < $1.1 }?.0 ?? placements
+        let best = orders.map { ($0, distance($0, frame)) }.min { $0.1 < $1.1 }?.0 ?? placements
         // Back at its place, it must not step over a widget the stage does not show.
         return DockSide.allCases.allSatisfy { side in best.filter { names.contains($0.widget) && $0.side == side } == offered.filter { $0.side == side } } ? placements : best
     }

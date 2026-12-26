@@ -48,7 +48,12 @@ private struct DockWidgetMenu: View {
     }
 
     private func choice<Value>(_ value: Value, _ change: @escaping (inout DockWidgetPlacement, Value) -> Void) -> Binding<Value> {
-        Binding(get: { value }, set: { new in widgets.update(placement.widget) { change(&$0, new) } })
+        Binding(get: { value }, set: { new in
+            var order = widgets.placements
+            guard let index = order.firstIndex(where: { $0.widget == placement.widget }) else { return }
+            change(&order[index], new)
+            widgets.placements = widgets.settled(order, changing: placement.widget).order
+        })
     }
 }
 

@@ -405,7 +405,7 @@
     "de charge" : {
 
     },
-    "De haut en bas ici, de gauche à droite à côté du Dock. Un widget qui ne tient pas passe de l’autre côté. Clic droit sur un widget pour ses propres choix." : {
+    "De haut en bas ici, de gauche à droite à côté du Dock. Un widget qui ne tient pas passe en compact, puis de l’autre côté. Clic droit sur un widget pour ses propres choix." : {
 
     },
     "Dégagé" : {
@@ -741,6 +741,18 @@
     "Pas assez de place à côté du Dock pour l’instant." : {
 
     },
+    "Pas assez de place à droite : il passe en compact." : {
+
+    },
+    "Pas assez de place à gauche : il passe en compact." : {
+
+    },
+    "Pas de place à droite." : {
+
+    },
+    "Pas de place à gauche." : {
+
+    },
     "Passer" : {
 
     },
@@ -909,6 +921,9 @@
     "Relevé %@" : {
 
     },
+    "Remettre dans le Dock" : {
+
+    },
     "Répéter ce morceau" : {
 
     },
@@ -995,6 +1010,12 @@
 
     },
     "Suivant" : {
+
+    },
+    "Supprimer" : {
+
+    },
+    "Supprimer du Dock" : {
 
     },
     "sur %@" : {

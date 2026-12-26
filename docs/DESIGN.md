@@ -27,6 +27,12 @@
   own form, at the proportions of the bar. A dragged one follows the pointer, the others make way and a dashed slot marks its place; the
   order is saved at the drop only, and a drop outside the picture changes nothing. One outline slides from a widget to the next. The height
   depends on the window alone: following the forms, it redrew every widget at each frame of a size change.
+- Room beside the Dock (Victor, 2026-12-26): a full widget taken to a side without room for it turns compact under the pointer, and a label over
+  the stage says why; when even that does not fit, it stays where it was. The same rule holds for its size, its side and its return. On the
+  real Dock, a full widget turns compact on its own side before any goes to the other.
+  The Dock of the picture never moves, as the real one: each side fills up from it.
+- Removal (Victor, 2026-12-26, as the Dock does it): held 0.6 s above the Dock, a widget shows « Supprimer » and a drop switches it off. It
+  stays on the stage in grey, with its place and choices, to be put back.
 - An hour of history is an hour of use (2026-12-25): sleeps are cut out and marked, longer ranges go by the clock.
 - Metrics drawer (2026-12-25): the first click opens it in full, as the calendar and the music do; a choice made before is kept.
 - Network page (2026-12-25): only apps that exchanged data since it opened, a search reaches the others. A row that goes quiet stays in place.

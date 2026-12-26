@@ -53,6 +53,11 @@ public final class DockWidgets {
     /// The placed widgets that found no room beside the Dock.
     private(set) var leftOut: Set<DockWidget> = []
 
+    /// Said on the stage for a moment.
+    var roomNotice: RoomNotice? { didSet { roomNotices += 1 } }
+    /// Tells the same notice said again from the first one.
+    private(set) var roomNotices = 0
+
     @ObservationIgnored let history: StatsHistory
     @ObservationIgnored private var batteryAlerts = BatteryAlertTracker()
     private var isStarted = false
@@ -120,14 +125,28 @@ public final class DockWidgets {
     private func layOut() {
         var laidOut: [DockSide: [DockWidgetPlacement]] = [:], leftOut: Set<DockWidget> = []
         if isStarted, let geometry = dock.geometry {
-            let left = geometry.strip(.left), size: DockBarSize
-            (size, laidOut, leftOut) = DockLayout.fitted(shownPlacements, height: left.height, lengths: [.left: left.width, .right: geometry.strip(.right).width])
+            let size: DockBarSize
+            (size, laidOut, leftOut) = DockLayout.fitted(shown(placements), height: geometry.strip(.left).height, lengths: geometry.lengths)
             if size != barSize { barSize = size }
         }
         if leftOut != self.leftOut { self.leftOut = leftOut }
         if laidOut != self.laidOut { self.laidOut = laidOut }
         bars.update(laidOut, geometry: isStarted ? dock.geometry : nil, descent: dock.descent)
         visibilityDidChange()
+    }
+
+    func settled(_ order: [DockWidgetPlacement], changing widget: DockWidget) -> (order: [DockWidgetPlacement], notice: RoomNotice?) {
+        guard isStarted, let geometry = dock.geometry else { return (order, nil) }
+        // The music counts even while it steps back: it needs its room at the next track.
+        return DockLayout.settled(order, changing: widget, from: placements) {
+            DockLayout.fitted(wanted($0), height: geometry.strip(.left).height, lengths: geometry.lengths).laidOut
+        }
+    }
+
+    func place(_ order: [DockWidgetPlacement], changing widget: DockWidget) {
+        let settled = settled(order, changing: widget)
+        roomNotice = settled.notice
+        if settled.order != placements { placements = settled.order }
     }
 
     /// Room on the Dock's line for something `aspect` times as wide as the Dock is high, past the widgets; nil without any, or without the Dock.
@@ -149,10 +168,11 @@ public final class DockWidgets {
         dock.refresh()
     }
 
+    private func wanted(_ placements: [DockWidgetPlacement]) -> [DockWidgetPlacement] { placements.filter { $0.isShown && isAvailable($0.widget) } }
+
     /// The music widget may step back while nothing plays.
-    private var shownPlacements: [DockWidgetPlacement] {
-        placements.filter(\.isShown).compactMap { placement in
-            guard isAvailable(placement.widget) else { return nil }
+    private func shown(_ placements: [DockWidgetPlacement]) -> [DockWidgetPlacement] {
+        wanted(placements).compactMap { placement in
             guard placement.widget == .music, music.track == nil else { return placement }
             switch options.idleMusic {
             case .keep: return placement
