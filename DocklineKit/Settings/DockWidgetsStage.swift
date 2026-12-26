@@ -82,9 +82,11 @@ public struct DockWidgetsStage<Backdrop: View>: View {
     private func frame(of widget: DockWidget, _ layout: StageLayout) -> CGRect {
         guard let drag, drag.widget == widget else { return layout.frames[widget] ?? .zero }
         let width = layout.frames[widget]?.width ?? drag.origin.width
-        // It stops under the label that removes it.
-        return CGRect(x: drag.origin.midX + drag.translation.width - width / 2, y: max(drag.origin.minY + drag.translation.height, 44), width: width, height: drag.origin.height)
+        return CGRect(x: drag.origin.midX + drag.translation.width - width / 2, y: drag.origin.minY + drag.translation.height, width: width, height: drag.origin.height)
     }
+
+    /// Above the widget, else under it, and never out of the picture.
+    private func labelOffset(_ frame: CGRect) -> CGFloat { frame.minY >= 44 ? -32 : max(frame.height + 6, 10 - frame.minY) }
 
     /// Keeps the pointer on the same part of a widget that turns compact.
     private func shift(of widget: DockWidget, width: CGFloat) -> CGFloat {
@@ -114,7 +116,7 @@ public struct DockWidgetsStage<Backdrop: View>: View {
                     .shadow(color: .black.opacity(isDragged ? 0.4 : 0), radius: 14, y: 8)
                     .opacity(isDragged && isRemoving ? 0.6 : 1)
                     .overlay(alignment: .top) {
-                        if isDragged, isRemoving { StageLabel(text: "Supprimer").offset(y: -32).transition(.opacity) }
+                        if isDragged, isRemoving { StageLabel(text: "Supprimer").offset(y: labelOffset(frame)).transition(.opacity) }
                     }
                     .scaleEffect(scale(of: widget), anchor: .bottom)
                 Text(widget.title).font(.system(size: 11, weight: isChosen ? .bold : .medium)).foregroundStyle(.white)
