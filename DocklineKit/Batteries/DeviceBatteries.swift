@@ -28,7 +28,7 @@ public final class DeviceBatteries {
     private static let macName = Host.current().localizedName ?? String(localized: "Ce Mac")
     private static let refreshInterval: TimeInterval = 15 * 60
     /// A sleeping phone often refuses the first time. Each reading opens an encrypted session with it, some 100 ms of processor.
-    private static let phoneInterval: TimeInterval = 10 * 60
+    private static let phoneInterval: TimeInterval = 5 * 60
     /// Out of reach for longer, a phone may be anywhere: its level no longer says anything.
     private static let phoneMemory: TimeInterval = 60 * 60
     /// Earbuds left in a closed case hardly discharge.
