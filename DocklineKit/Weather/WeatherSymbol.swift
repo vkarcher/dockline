@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The sky as a symbol: grey clouds with a coloured sun, rain or lightning, which reads on light and dark glass alike.
-struct WeatherSymbol: View {
+public struct WeatherSymbol: View {
     let code: Int
     let isDay: Bool
     let size: CGFloat
 
-    var body: some View {
+    public init(code: Int, isDay: Bool, size: CGFloat) { (self.code, self.isDay, self.size) = (code, isDay, size) }
+
+    public var body: some View {
         let (first, second, third) = styles
         Image(systemName: WeatherCode.symbol(code, isDay: isDay)).symbolRenderingMode(.palette)
             .foregroundStyle(first, second, third)
@@ -29,7 +31,7 @@ struct WeatherSymbol: View {
 }
 
 /// One scale of colours for every temperature, from frost to heat.
-enum Temperature {
+public enum Temperature {
     private static let stops: [(degrees: Double, color: Color)] = [(-5, .indigo), (3, .blue), (10, .cyan), (17, .green), (23, .yellow), (29, .orange), (35, .red)]
 
     static func color(_ degrees: Double) -> Color {
@@ -39,5 +41,5 @@ enum Temperature {
         return from.color.mix(with: to.color, by: (degrees - from.degrees) / (to.degrees - from.degrees))
     }
 
-    static func colors(from low: Double, to high: Double) -> [Color] { (0...4).map { color(low + (high - low) * Double($0) / 4) } }
+    public static func colors(from low: Double, to high: Double) -> [Color] { (0...4).map { color(low + (high - low) * Double($0) / 4) } }
 }

@@ -24,7 +24,7 @@ public final class DeviceBatteries {
     @ObservationIgnored private var lastRead: Date?
     /// Where somebody can see the levels now.
     @ObservationIgnored private var places: Set<Place> = []
-    public enum Place { case dock, menuBar }
+    public enum Place { case dock, menuBar, panel }
     private static let macName = Host.current().localizedName ?? String(localized: "Ce Mac")
     private static let refreshInterval: TimeInterval = 15 * 60
     /// A sleeping phone often refuses the first time.

@@ -37,10 +37,19 @@ public final class DockWidgets {
             layOut()
         }
     }
-    let music = MusicPlayer()
-    let agenda = CalendarAgenda()
-    let weather = WeatherService()
-    let usages = AppUsages()
+    public let music = MusicPlayer()
+    public let agenda = CalendarAgenda()
+    public let weather = WeatherService()
+    public let usages = AppUsages()
+    /// Every widget away at once; which ones the owner chose is kept.
+    public var isHidden = UserDefaults.standard.bool(forKey: hiddenKey) {
+        didSet {
+            UserDefaults.standard.set(isHidden, forKey: Self.hiddenKey)
+            if isHidden != oldValue { layOut() }
+        }
+    }
+    /// The widgets whose data the app also draws elsewhere, and those of them in sight there.
+    @ObservationIgnored private var elsewhere: (placed: Set<DockWidget>, shown: Set<DockWidget>) = ([], [])
     /// Where a drawer or a widget's menu leads outside the bar.
     @ObservationIgnored public var openCleaner: (() -> Void)?
     /// Shows `ActivityView`; nil leaves Apple's Activity Monitor to the button.
@@ -68,7 +77,7 @@ public final class DockWidgets {
     @ObservationIgnored private var sleepObserver: (any NSObjectProtocol)?
     @ObservationIgnored private var trust: Task<Void, Never>?
     @ObservationIgnored private var idleMusic: Task<Void, Never>?
-    private static let placementsKey = "dockWidgets.placements"
+    private static let placementsKey = "dockWidgets.placements", hiddenKey = "dockWidgets.isHidden"
 
     public init(monitor: Monitor, historyFolder: URL) {
         self.monitor = monitor
@@ -124,7 +133,7 @@ public final class DockWidgets {
 
     private func layOut() {
         var laidOut: [DockSide: [DockWidgetPlacement]] = [:], leftOut: Set<DockWidget> = []
-        if isStarted, let geometry = dock.geometry {
+        if isStarted, !isHidden, let geometry = dock.geometry {
             let size: DockBarSize
             (size, laidOut, leftOut) = DockLayout.fitted(shown(placements), height: geometry.strip(.left).height, lengths: geometry.lengths)
             if size != barSize { barSize = size }
@@ -186,7 +195,7 @@ public final class DockWidgets {
     }
 
     /// False while the app that carries the kit does not provide it.
-    func isAvailable(_ widget: DockWidget) -> Bool {
+    public func isAvailable(_ widget: DockWidget) -> Bool {
         switch widget {
         case .batteries: hasBatteries
         case .vpn: vpn != nil
@@ -204,13 +213,22 @@ public final class DockWidgets {
 
     /// Runs only the sources of placed widgets, and their refreshes only while somebody can see them.
     func visibilityDidChange() {
-        let placed = isStarted ? Set(placements.filter(\.isShown).map(\.widget)) : []
-        let shown = Set(bars.isInSight ? laidOut.values.joined().map(\.widget) : [])
+        // Hidden ones go on with their alerts, their history and their reminders.
+        let beside = isStarted ? Set(placements.filter(\.isShown).map(\.widget)) : []
+        let inSight = Set(bars.isInSight ? laidOut.values.joined().map(\.widget) : [])
+        let placed = beside.union(elsewhere.placed), shown = inSight.union(elsewhere.shown)
         placed.contains(.music) ? music.start() : music.stop()
         placed.contains(.calendar) ? agenda.start() : agenda.stop()
-        batteries.setShown(shown.contains(.batteries), in: .dock)
+        batteries.setShown(inSight.contains(.batteries), in: .dock)
         placed.contains(.weather) ? weather.setShown(shown.contains(.weather)) : weather.stop()
-        monitor.widgetUse = !placed.contains(.stats) ? .none : shown.contains(.stats) ? .shown : .hidden
+        monitor.widgetUse = !beside.contains(.stats) ? .none : inSight.contains(.stats) ? .shown : .hidden
+    }
+
+    /// Told by the app when a surface of its own shows the music, the calendar or the weather.
+    public func setElsewhere(placed: Set<DockWidget>, shown: Set<DockWidget>) {
+        guard elsewhere != (placed, shown) else { return }
+        elsewhere = (placed, shown)
+        visibilityDidChange()
     }
 
     private func batteriesDidChange(_ devices: [DeviceBattery]) {

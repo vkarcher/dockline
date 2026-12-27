@@ -1,14 +1,14 @@
 import Foundation
 
 /// A place the owner chose, kept to one decimal: about ten kilometres, enough for a forecast.
-nonisolated struct WeatherPlace: Codable, Equatable, Sendable, Identifiable {
-    let name: String
+public nonisolated struct WeatherPlace: Codable, Equatable, Sendable, Identifiable {
+    public let name: String
     /// Region and country, to tell two towns apart.
     let detail: String
     let latitude: Double
     let longitude: Double
 
-    var id: String { "\(name)\(detail)\(latitude)\(longitude)" }
+    public var id: String { "\(name)\(detail)\(latitude)\(longitude)" }
 
     init(name: String, detail: String, latitude: Double, longitude: Double) {
         self.name = name
@@ -18,35 +18,35 @@ nonisolated struct WeatherPlace: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-nonisolated struct WeatherReport: Codable, Equatable, Sendable {
-    struct Hour: Codable, Equatable, Sendable, Identifiable {
-        let date: Date
-        let temperature: Double
-        let code: Int
-        let isDay: Bool
+public nonisolated struct WeatherReport: Codable, Equatable, Sendable {
+    public struct Hour: Codable, Equatable, Sendable, Identifiable {
+        public let date: Date
+        public let temperature: Double
+        public let code: Int
+        public let isDay: Bool
         /// Percent.
         let rain: Int
         // Nil for the hours the service leaves out.
         var humidity, wind, ultraviolet: Double?
-        var id: Date { date }
+        public var id: Date { date }
     }
 
-    struct Day: Codable, Equatable, Sendable, Identifiable {
-        let date: Date
-        let code: Int
-        let low: Double
-        let high: Double
+    public struct Day: Codable, Equatable, Sendable, Identifiable {
+        public let date: Date
+        public let code: Int
+        public let low: Double
+        public let high: Double
         let sunrise: Date
         let sunset: Date
         /// Percent; nil when the service leaves it out.
         var rain: Int?
-        var id: Date { date }
+        public var id: Date { date }
         /// The service gives twice the same time where the sun does not rise.
         var hasSunrise: Bool { sunrise < sunset }
     }
 
     let date: Date
-    let temperature: Double
+    public let temperature: Double
     let feelsLike: Double
     let humidity: Int
     /// Km/h.
@@ -56,13 +56,13 @@ nonisolated struct WeatherReport: Codable, Equatable, Sendable {
     let ultraviolet: Double
     /// Hectopascals at sea level.
     let pressure: Double
-    let code: Int
-    let isDay: Bool
-    let hours: [Hour]
-    let days: [Day]
+    public let code: Int
+    public let isDay: Bool
+    public let hours: [Hour]
+    public let days: [Day]
     /// The place's own zone, for its hours and days.
     let timeZone: String
-    var zone: TimeZone { TimeZone(identifier: timeZone) ?? .current }
+    public var zone: TimeZone { TimeZone(identifier: timeZone) ?? .current }
 
     /// Reads a forecast asked with `timeformat=unixtime`.
     static func parse(_ data: Data, date: Date = .now) -> WeatherReport? {
@@ -132,7 +132,7 @@ nonisolated struct WeatherReport: Codable, Equatable, Sendable {
     }
 
     /// « 15 h », in the place's own time.
-    static func clock(_ date: Date, in zone: TimeZone) -> String {
+    public static func clock(_ date: Date, in zone: TimeZone) -> String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         return "\(calendar.component(.hour, from: date))\u{A0}h"
@@ -147,18 +147,18 @@ nonisolated struct WeatherReport: Codable, Equatable, Sendable {
 
     /// « 8 », « 8° », then the « °C » written beside the first.
     static func number(_ value: Double) -> String { "\(Int(value.rounded()))" }
-    static func degrees(_ value: Double) -> String { "\(number(value))°" }
+    public static func degrees(_ value: Double) -> String { "\(number(value))°" }
     static let unit = "°C"
     /// « 8 °C ».
     static func celsius(_ value: Double) -> String { "\(number(value))\u{A0}\(unit)" }
 
     /// The hours still to come, starting with the one under way.
-    func hours(from date: Date, count: Int) -> [Hour] {
+    public func hours(from date: Date, count: Int) -> [Hour] {
         Array(hours.drop { $0.date.addingTimeInterval(3600) <= date }.prefix(count))
     }
 
     /// Today first: a report read before midnight starts with a day that is over.
-    func days(from date: Date) -> [Day] {
+    public func days(from date: Date) -> [Day] {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
         let today = calendar.startOfDay(for: date)
@@ -171,7 +171,7 @@ nonisolated extension Array {
 }
 
 /// The WMO weather codes Open-Meteo returns.
-nonisolated enum WeatherCode {
+public nonisolated enum WeatherCode {
     static func symbol(_ code: Int, isDay: Bool) -> String {
         switch code {
         case 0: isDay ? "sun.max.fill" : "moon.stars.fill"
@@ -189,9 +189,9 @@ nonisolated enum WeatherCode {
     }
 
     /// Rain, snow or a storm: the days whose chance of it is worth a figure.
-    static func isWet(_ code: Int) -> Bool { code >= 51 }
+    public static func isWet(_ code: Int) -> Bool { code >= 51 }
 
-    static func title(_ code: Int) -> LocalizedStringResource {
+    public static func title(_ code: Int) -> LocalizedStringResource {
         switch code {
         case 0: "Dégagé"
         case 1: "Plutôt dégagé"

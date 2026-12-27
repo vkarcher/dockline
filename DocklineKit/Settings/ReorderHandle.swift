@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Rows dragged by their handle change places as the pointer passes them.
-public struct ReorderHandle<Item: Identifiable>: View {
+struct ReorderHandle<Item: Identifiable>: View {
     @Binding var items: [Item]
     private let id: Item.ID
     private let rowHeight: CGFloat

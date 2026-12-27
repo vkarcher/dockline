@@ -7,7 +7,7 @@ public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable,
 
     public var id: Self { self }
 
-    var title: LocalizedStringResource {
+    public var title: LocalizedStringResource {
         switch self {
         case .weather: "Météo"
         case .stats: "Mesures"
@@ -18,7 +18,7 @@ public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable,
         }
     }
 
-    var symbol: String {
+    public var symbol: String {
         switch self {
         case .weather: "cloud.sun"
         case .stats: "chart.xyaxis.line"

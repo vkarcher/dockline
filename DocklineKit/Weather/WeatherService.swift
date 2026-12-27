@@ -3,11 +3,11 @@ import Observation
 
 /// Open-Meteo: free, without a key. Only the rounded coordinates, or the city being looked up, leave the Mac.
 @Observable
-final class WeatherService {
-    private(set) var report: WeatherReport?
+public final class WeatherService {
+    public private(set) var report: WeatherReport?
     /// The last attempt failed; a report stays on screen until it is too old to pass for now.
-    private(set) var isFailing = false
-    private(set) var place: WeatherPlace? = UserDefaults.standard.data(forKey: placeKey)
+    public private(set) var isFailing = false
+    public private(set) var place: WeatherPlace? = UserDefaults.standard.data(forKey: placeKey)
         .flatMap { try? JSONDecoder().decode(WeatherPlace.self, from: $0) }
     /// The cities kept at hand, the current one among them, in the order they were added.
     private(set) var places: [WeatherPlace] = UserDefaults.standard.data(forKey: placesKey)

@@ -188,7 +188,7 @@ extension CalendarEvent {
     }
 
     /// An event over several days shows on each; one that ends at midnight does not reach the next.
-    nonisolated func occurs(on day: Date, calendar: Calendar = .current) -> Bool {
+    public nonisolated func occurs(on day: Date, calendar: Calendar = .current) -> Bool {
         let start = calendar.startOfDay(for: day)
         guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return false }
         return self.start < end && (self.end > start || self.start >= start)

@@ -45,7 +45,11 @@ enum OffscreenRenders {
         }
     }
 
+    /// The start of the names to render, when not all of them.
+    static var only: String?
+
     static func save(_ view: some View, _ name: String, dark: Bool, into directory: URL) {
+        if let only, !name.hasPrefix(only) { return }
         let backdrop = LinearGradient(colors: dark ? [Color(white: 0.12), Color(red: 0.16, green: 0.2, blue: 0.3)]
                                                    : [Color(red: 0.86, green: 0.89, blue: 0.93), Color(red: 0.93, green: 0.88, blue: 0.84)],
                                       startPoint: .topLeading, endPoint: .bottomTrailing)

@@ -1,20 +1,20 @@
 import Foundation
 
 /// The track a player announced, and where it stood at that moment.
-nonisolated struct NowPlaying: Equatable, Sendable {
-    let app: PlayerApp
-    var title: String
-    var artist: String
+public nonisolated struct NowPlaying: Equatable, Sendable {
+    public let app: PlayerApp
+    public internal(set) var title: String
+    public internal(set) var artist: String
     var album: String
     /// Seconds; 0 for a live stream.
-    var duration: Double
-    var isPlaying: Bool
+    public internal(set) var duration: Double
+    public internal(set) var isPlaying: Bool
     var position: Double
     /// When `position` was true.
     var date: Date
 
     /// Carried on from the last known position, so nothing has to ask the player again.
-    func position(at date: Date) -> Double {
+    public func position(at date: Date) -> Double {
         let elapsed = isPlaying ? max(0, date.timeIntervalSince(self.date)) : 0
         let position = max(0, position + elapsed)
         return duration > 0 ? min(position, duration) : position

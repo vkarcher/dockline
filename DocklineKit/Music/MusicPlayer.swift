@@ -4,10 +4,13 @@ import Observation
 
 /// Follows Music and Spotify through the notifications they post themselves; nothing is polled.
 @Observable
-final class MusicPlayer: NSObject {
-    private(set) var track: NowPlaying?
+public final class MusicPlayer: NSObject {
+    public private(set) var track: NowPlaying?
     /// The cover before stays until the new one comes.
-    private(set) var artwork: CGImage?
+    /// For the widget, which shows it at 48 pt at most.
+    public private(set) var artwork: CGImage? { didSet { if artwork == nil { largeArtwork = nil } } }
+    /// For what draws it larger; a big image reduced to the widget's size would shimmer there.
+    public private(set) var largeArtwork: CGImage?
     @ObservationIgnored private var isArtworkCurrent = false
     /// Without it the title still shows; the cover, the position and the buttons need it.
     private(set) var permission = PlayerApp.Permission.notRunning
@@ -40,7 +43,7 @@ final class MusicPlayer: NSObject {
     #if DEBUG
     func show(_ track: NowPlaying, artwork: CGImage?) {
         self.track = track
-        self.artwork = artwork
+        (self.artwork, largeArtwork) = (artwork, artwork)
         permission = .granted
         isFavorite = true
         isShuffling = false
@@ -80,7 +83,7 @@ final class MusicPlayer: NSObject {
     }
 
     /// With nothing loaded, play starts the player that is open, or else Music.
-    func send(_ command: PlayerApp.Command) {
+    public func send(_ command: PlayerApp.Command) {
         let app = track?.app ?? PlayerApp.allCases.first(where: \.isRunning) ?? .music
         guard command == .playPause || app.isRunning else { return }
         drive(app) { await app.send(command) }
@@ -269,15 +272,18 @@ final class MusicPlayer: NSObject {
         // A streamed track gets its cover a moment after its title.
         for delay in [0, 1.5] {
             do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-            guard let data = await track.app.artwork(), let image = await Self.cover(data) else { continue }
-            if !Task.isCancelled { (artwork, isArtworkCurrent) = (image, true) }
+            guard let data = await track.app.artwork(), let (small, large) = await Self.covers(data) else { continue }
+            if !Task.isCancelled { (artwork, largeArtwork, isArtworkCurrent) = (small, large, true) }
             return
         }
         if !Task.isCancelled { artwork = nil }
     }
 
-    /// The widget shows a cover at 48 pt at most, where they come at up to 3000 pixels.
-    @concurrent private nonisolated static func cover(_ data: Data) async -> CGImage? { thumbnail(data, side: 128) }
+    /// They come at up to 3000 pixels.
+    @concurrent private nonisolated static func covers(_ data: Data) async -> (small: CGImage, large: CGImage)? {
+        guard let small = thumbnail(data, side: 128), let large = thumbnail(data, side: 640) else { return nil }
+        return (small, large)
+    }
 
     nonisolated static func thumbnail(_ data: Data, side: Int) -> CGImage? {
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: side,

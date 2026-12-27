@@ -46,8 +46,8 @@ public struct MonitorSample {
     public var cpuSplit: (user: Double, system: Double)?
     public var cachedMemory: Double?
     public var diskOperations: (read: Double, write: Double)?
-    /// How busy each core is, from 0 to 1; only while the activity window asks.
-    var cores: [Double]?
+    /// How busy each core is, from 0 to 1; only while a detailed view asks.
+    public internal(set) var cores: [Double]?
 }
 
 extension MonitorSample {

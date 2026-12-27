@@ -75,10 +75,8 @@ public final class Monitor {
         update()
     }
 
-    /// Samples every second for as long as the calling view's task lives.
-    public func watch() async { await watch(detailed: false) }
-
-    func watch(detailed: Bool) async {
+    /// Samples every second for as long as the calling view's task lives. Detailed: with each core, the graphics processor and the disk activity.
+    public func watch(detailed: Bool) async {
         #if DEBUG
         if isSample { return }
         #endif

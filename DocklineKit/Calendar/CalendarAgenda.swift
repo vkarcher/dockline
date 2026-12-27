@@ -4,10 +4,10 @@ import Observation
 
 /// The owner's events, read again only when a calendar changes, the day turns or the drawer shows another month.
 @Observable
-final class CalendarAgenda {
-    enum Permission { case notAsked, denied, granted }
+public final class CalendarAgenda {
+    public enum Permission { case notAsked, denied, granted }
 
-    private(set) var permission = CalendarAgenda.currentPermission
+    public private(set) var permission = CalendarAgenda.currentPermission
     /// Today and the seven days after it.
     private(set) var upcoming: [CalendarEvent] = []
     @ObservationIgnored private var store: EKEventStore?
@@ -34,7 +34,7 @@ final class CalendarAgenda {
     @ObservationIgnored private var joined: [URL: Date] = [:]
     private static let hiddenKey = "dockWidgets.calendar.hidden", joinsKey = "dockWidgets.calendar.joins"
     /// Bumped at each change, so an open drawer reads its month again.
-    private(set) var revision = 0
+    public private(set) var revision = 0
 
     #if DEBUG
     func show(_ events: [CalendarEvent]) {
@@ -74,13 +74,13 @@ final class CalendarAgenda {
     }
 
     /// Only from the « Autoriser » button.
-    func requestPermission() async {
+    public func requestPermission() async {
         _ = try? await EKEventStore().requestFullAccessToEvents()
         refreshPermission()
     }
 
     /// Read again when a view that shows it opens: System Settings announces no change.
-    func refreshPermission() {
+    public func refreshPermission() {
         #if DEBUG
         if isSample { return }
         #endif
@@ -123,8 +123,8 @@ final class CalendarAgenda {
     // MARK: - Next event
 
     /// The one to announce, those passed over left out.
-    func next(at date: Date) -> CalendarEvent? { CalendarEvent.next(in: remaining, at: date) }
-    var remaining: [CalendarEvent] { skipped.isEmpty ? upcoming : upcoming.filter { !skipped.contains($0.id) } }
+    public func next(at date: Date) -> CalendarEvent? { CalendarEvent.next(in: remaining, at: date) }
+    public var remaining: [CalendarEvent] { skipped.isEmpty ? upcoming : upcoming.filter { !skipped.contains($0.id) } }
 
     /// Nothing left to announce is not an empty agenda when the owner passed over the rest.
     var hasSkippedUpcoming: Bool { upcoming.contains { skipped.contains($0.id) && $0.end > .now } }
@@ -138,7 +138,7 @@ final class CalendarAgenda {
         openCalendar()
     }
 
-    func openCalendar() {
+    public func openCalendar() {
         if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.iCal") { NSWorkspace.shared.open(app) }
     }
 
@@ -198,7 +198,7 @@ final class CalendarAgenda {
     }
 
     /// shortcut: read on the main thread, a few milliseconds for a month; move it off if a very full calendar stutters.
-    func events(from start: Date, to end: Date) -> [CalendarEvent] {
+    public func events(from start: Date, to end: Date) -> [CalendarEvent] {
         // Without a store there is only what was already read.
         guard let store else { return upcoming.filter { $0.start < end && $0.end > start } }
         let hidden = hidden, calendars = store.calendars(for: .event).filter { !hidden.contains($0.calendarIdentifier) }
@@ -231,11 +231,11 @@ final class CalendarAgenda {
 }
 
 /// The weeks a month view shows, Monday first where the region says so.
-nonisolated struct MonthGrid {
-    let days: [Date]
-    let month: Date
+public nonisolated struct MonthGrid {
+    public let days: [Date]
+    public let month: Date
 
-    init(containing date: Date, calendar: Calendar = .current) {
+    public init(containing date: Date, calendar: Calendar = .current) {
         let first = calendar.dateInterval(of: .month, for: date)?.start ?? date
         month = first
         let offset = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7

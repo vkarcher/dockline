@@ -1,14 +1,14 @@
 import CoreGraphics
 import Foundation
 
-nonisolated struct CalendarEvent: Identifiable, Equatable, Sendable {
-    let id: String
-    let title: String
-    let start: Date
-    let end: Date
-    let isAllDay: Bool
+public nonisolated struct CalendarEvent: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let start: Date
+    public let end: Date
+    public let isAllDay: Bool
     /// The calendar's colour.
-    let color: CGColor
+    public let color: CGColor
     let location: String
     let callURL: URL?
     /// Calendar's own identifier, shared by every occurrence.
@@ -35,7 +35,7 @@ nonisolated struct CalendarEvent: Identifiable, Equatable, Sendable {
     }
 
     /// « maintenant », « dans 12 min », « dans 2 h 05 », then the day and time.
-    static func countdown(to start: Date, from date: Date, calendar: Calendar = .current) -> String {
+    public static func countdown(to start: Date, from date: Date, calendar: Calendar = .current) -> String {
         let seconds = Int(start.timeIntervalSince(date).rounded(.up))
         if (1..<60).contains(seconds) { return String(localized: "dans \(seconds) s") }
         let minutes = Int((start.timeIntervalSince(date) / 60).rounded(.up))

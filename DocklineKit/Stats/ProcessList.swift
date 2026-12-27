@@ -4,17 +4,19 @@ import SwiftUI
 
 /// The apps that use the processor or the memory, read every three seconds while a list shows them, never otherwise.
 @Observable
-final class AppUsages {
+public final class AppUsages {
     enum State { case reading, failed, ready }
 
-    private(set) var all: [AppUsage] = []
+    public private(set) var all: [AppUsage] = []
     private(set) var state = State.reading
     @ObservationIgnored private var last: (processes: [ProcessReading], date: ContinuousClock.Instant, hasNetwork: Bool)?
     /// Whether `all` holds the network rates, which take two readings of their own.
     private(set) var hasNetwork = false
 
-    nonisolated enum Order: DrawerPage {
+    public nonisolated enum Order: DrawerPage {
         case cpu, memory
+
+        public var id: Self { self }
 
         var title: LocalizedStringResource { self == .cpu ? "Processeur" : "Mémoire" }
         var symbol: String { self == .cpu ? "cpu" : "memorychip" }
@@ -25,7 +27,7 @@ final class AppUsages {
     @ObservationIgnored private var reader: Task<Void, Never>?
 
     /// Reads for as long as the calling view's task lives. The drawer and the window share one reader.
-    func watch(network: Bool = false) async {
+    public func watch(network: Bool = false) async {
         #if DEBUG
         if isSample { return }
         #endif
@@ -92,7 +94,7 @@ final class AppUsages {
     }
 
     /// The biggest first; a name breaks ties, so idle rows do not swap places.
-    static func sorted(_ usages: [AppUsage], by order: Order, matching query: String = "") -> [AppUsage] {
+    public static func sorted(_ usages: [AppUsage], by order: Order, matching query: String = "") -> [AppUsage] {
         let query = query.trimmingCharacters(in: .whitespaces)
         return usages.filter { query.isEmpty || $0.name.localizedStandardContains(query) }.sorted {
             let (left, right) = order == .cpu ? ($0.cpu ?? 0, $1.cpu ?? 0) : ($0.memory, $1.memory)

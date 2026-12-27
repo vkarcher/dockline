@@ -1,7 +1,7 @@
 import AppKit
 
 /// A music app that can be followed and driven through Apple Events.
-nonisolated enum PlayerApp: String, CaseIterable, Sendable {
+public nonisolated enum PlayerApp: String, CaseIterable, Sendable {
     case music = "com.apple.Music"
     case spotify = "com.spotify.client"
 
@@ -19,7 +19,7 @@ nonisolated enum PlayerApp: String, CaseIterable, Sendable {
 
     var url: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: rawValue) }
 
-    enum Command { case playPause, next, previous }
+    public enum Command: Sendable { case playPause, next, previous }
 
     private func code(for command: Command) -> (AEEventClass, AEEventID) {
         switch (self, command) {

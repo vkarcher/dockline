@@ -54,12 +54,12 @@ nonisolated struct ProcessUsage: Equatable, Sendable {
 }
 
 /// An app with its helpers, or a process that belongs to none.
-nonisolated struct AppUsage: Identifiable, Equatable, Sendable {
+public nonisolated struct AppUsage: Identifiable, Equatable, Sendable {
     /// The app's or the executable's path.
-    let id: String
-    let name: String
+    public let id: String
+    public let name: String
     /// Share of the whole processor, so the rows add up to the page's own figure; nil until a second reading.
-    var cpu: Double?
+    public internal(set) var cpu: Double?
     var memory: Double
     /// Bytes per second.
     var down: Double?
