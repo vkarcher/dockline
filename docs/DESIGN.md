@@ -38,8 +38,9 @@
 - Network page (2026-12-25): only apps that exchanged data since it opened, a search reaches the others. A row that goes quiet stays in place.
 - Legends and bars take their curve's own colour, and a chart with two curves names them (2026-12-25).
 - What following the Dock costs (2026-12-27): between two moves, two questions to it (its list, its first tile) replace the six of a full
-  reading. Any process that ends still starts a watch of 1.5 s: the Dock closes up about 0.1 s after an app quits, but announces the tile's
-  end only once closed up, so relying on that notice alone left the widgets 0.46 s late (measured with a made-up app that comes and goes).
+  reading. The Dock closes up about 0.1 s after an app quits, but announces the tile's end only once closed up: relying on that notice alone
+  left the widgets 0.46 s late. macOS's own notice that an ordinary app has ended comes 0.3 s ahead and starts the watch; other processes,
+  hundreds in a build, cost two questions each. Compared with the older observer on the same movements of the real Dock: no difference.
 - A window nobody can see stops following the figures; phones are read every 10 minutes, each reading being an encrypted session (2026-12-27).
 - The sliding graphs (2026-12-27): still without a stop, but at 15 frames a second instead of 30, up to 30 for the wide one of the activity window.
   WindowServer, on a calm screen: 3.8 % of a core with nothing moving, 10.8 at 30, 7 at 15, 7.8 at 8, 6.6 with a rest between two values.

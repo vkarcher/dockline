@@ -27,9 +27,11 @@ final class DockObserver: NSObject {
         let workspace = NSWorkspace.shared.notificationCenter
         observe(workspace, NSWorkspace.activeSpaceDidChangeNotification)
         observe(workspace, NSWorkspace.didWakeNotification)
-        // Covers the Dock's own restart, and the tile of an app that quits: the Dock announces it once closed up (27.3).
+        // The Dock closes up when an app quits, but announces the tile's end only once it has (27.3).
+        observe(workspace, NSWorkspace.didTerminateApplicationNotification)
+        // Its own restart, or its move to another screen: nothing tells of them. A build ends hundreds of processes, so no more is asked here.
         running = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
-            Task { @MainActor in if self?.running != nil { self?.refresh() } }
+            Task { @MainActor in if let self, self.running != nil, self.livingDock == nil || self.hasMoved { self.refresh() } }
         }
         observe(.default, NSApplication.didChangeScreenParametersNotification)
         // Posted by the Dock when System Settings or `defaults` and a restart change its size, side or hiding.
