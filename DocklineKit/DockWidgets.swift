@@ -168,6 +168,9 @@ public final class DockWidgets {
         if settled.order != placements { placements = settled.order }
     }
 
+    /// The Dock's plate on the screen; nil while it hides or a full-screen app pushes it away.
+    public static var dockFrame: CGRect? { DockObserver.currentPlace()?.frame }
+
     /// Room on the Dock's line for something `aspect` times as wide as the Dock is high, past the widgets; nil without any, or without the Dock.
     public func freeSpot(aspect: CGFloat) -> CGRect? {
         guard let geometry = DockObserver.currentPlace() else { return nil }

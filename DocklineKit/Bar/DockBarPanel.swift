@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Clicks count at once, without a first one to bring the app forward.
-final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+public final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
+    public override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// The widgets of one side, on the Dock's line. Out of the spaces, as the Dock: they rise over the app one leaves instead
