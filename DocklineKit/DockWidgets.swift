@@ -30,13 +30,7 @@ public final class DockWidgets {
             layOut()
         }
     }
-    /// The VPN widget, drawn by the app that carries the kit; nil while that app has none.
-    public var vpn: HostedWidget? {
-        didSet {
-            if vpn != nil, !placements.contains(where: { $0.widget == .vpn }) { placements.append(.vpn) }
-            layOut()
-        }
-    }
+    private(set) var hosted: [DockWidget: HostedWidget] = [:]
     public let music = MusicPlayer()
     public let agenda = CalendarAgenda()
     public let weather = WeatherService()
@@ -127,6 +121,19 @@ public final class DockWidgets {
     /// The minutes not written yet would be lost with the process.
     public func willQuit() { if isStarted { history.flush() } }
 
+    // MARK: - Hosted widgets
+
+    /// Brings a widget the app draws itself; nil takes it away.
+    public func host(_ widget: DockWidget, _ content: HostedWidget?) {
+        guard content != nil || hosted[widget] != nil else { return }
+        hosted[widget] = content
+        if content != nil, !placements.contains(where: { $0.widget == widget }) { placements.append(.hosted(widget)) }
+        layOut()
+    }
+
+    /// Nothing happens when it is open already, or when the widget is not beside the Dock.
+    public func openDrawer(of widget: DockWidget) { bars.openDrawer(widget) }
+
     // MARK: - Layout
 
     func hugsTrailing(_ side: DockSide) -> Bool { dock.geometry.map { DockWidgetMetrics.hugsTrailing(side, in: $0) } ?? (side == .left) }
@@ -198,7 +205,7 @@ public final class DockWidgets {
     public func isAvailable(_ widget: DockWidget) -> Bool {
         switch widget {
         case .batteries: hasBatteries
-        case .vpn: vpn != nil
+        case _ where DockWidget.hosted.contains(widget): hosted[widget] != nil
         default: true
         }
     }

@@ -3,7 +3,10 @@ import Foundation
 
 /// One of the widgets that can sit beside the Dock.
 public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable, Sendable {
-    case weather, stats, calendar, batteries, music, vpn
+    case weather, stats, calendar, batteries, music, vpn, appInstaller
+
+    /// Drawn by the app that carries the kit, and away while it has none to draw.
+    static let hosted: [DockWidget] = [.vpn, .appInstaller]
 
     public var id: Self { self }
 
@@ -15,6 +18,7 @@ public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable,
         case .batteries: "Batteries"
         case .music: "Musique"
         case .vpn: "VPN"
+        case .appInstaller: "Installer un IPA"
         }
     }
 
@@ -26,6 +30,7 @@ public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable,
         case .batteries: "battery.75percent"
         case .music: "music.note"
         case .vpn: "globe"
+        case .appInstaller: "square.and.arrow.down"
         }
     }
 }
@@ -43,8 +48,8 @@ nonisolated enum DrawerLevel: String, CaseIterable, Codable {
 }
 
 extension DockWidget {
-    /// The batteries and the VPN say everything at a glance.
-    var levels: [DrawerLevel] { [.batteries, .vpn].contains(self) ? [.glance] : DrawerLevel.allCases }
+    /// The batteries and the hosted ones say everything at a glance.
+    var levels: [DrawerLevel] { self == .batteries || Self.hosted.contains(self) ? [.glance] : DrawerLevel.allCases }
 }
 
 nonisolated enum DockSide: String, CaseIterable, Codable, Identifiable {
@@ -80,7 +85,7 @@ nonisolated struct DockWidgetPlacement: Codable, Equatable, Identifiable {
     ]
 
     /// Not a standard one: it joins the others once an app brings it.
-    static let vpn = DockWidgetPlacement(widget: .vpn, side: .right, form: .compact)
+    static func hosted(_ widget: DockWidget) -> DockWidgetPlacement { DockWidgetPlacement(widget: widget, side: .right, form: .compact) }
 
     /// Saved placements completed with the widgets added since they were saved, each widget once.
     static func completed(_ saved: [DockWidgetPlacement]) -> [DockWidgetPlacement] {

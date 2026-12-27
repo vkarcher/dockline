@@ -79,6 +79,8 @@ final class DockBarController {
         return .init(widget: frame, bar: DockWidgetMetrics.barFrame(for: placements, side: side, in: geometry, size: widgets.barSize), screen: geometry.screen)
     }
 
+    func openDrawer(_ widget: DockWidget) { if drawer.widget != widget { advanceDrawer(widget) } }
+
     func advanceDrawer(_ widget: DockWidget) {
         guard let anchor = anchor(of: widget) else { return }
         drawer.advance(widget, above: anchor)

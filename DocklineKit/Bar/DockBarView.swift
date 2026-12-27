@@ -69,7 +69,7 @@ struct DockWidgetContent: View {
         case .calendar: CalendarWidget(agenda: widgets.agenda, isCompact: isCompact)
         case .batteries: BatteriesWidget(batteries: widgets.batteries, options: widgets.options, isCompact: isCompact)
         case .music: MusicWidget(music: widgets.music, isCompact: isCompact)
-        case .vpn: widgets.vpn?.tile(isCompact)
+        case .vpn, .appInstaller: widgets.hosted[placement.widget]?.tile(isCompact)
         }
     }
 }

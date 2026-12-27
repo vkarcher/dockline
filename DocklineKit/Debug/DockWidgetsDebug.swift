@@ -34,7 +34,7 @@ enum DockWidgetsSelfCheck {
         let saved = [DockWidgetPlacement(widget: .music, side: .left, form: .compact), .init(widget: .music, side: .right, form: .full)]
         let completed = DockWidgetPlacement.completed(saved)
         precondition(completed.count == DockWidgetPlacement.standard.count && completed.first == saved.first, "each widget once, saved ones first")
-        precondition(DockWidgetPlacement.completed([.vpn]).contains(.vpn), "a widget the app brought keeps its place")
+        precondition(DockWidgetPlacement.completed([.hosted(.vpn)]).contains(.hosted(.vpn)), "a widget the app brought keeps its place")
     }
 
     private static func stats() {
@@ -187,8 +187,7 @@ extension DockWidgets {
 
 /// The bar and every drawer, as `--render-dock <folder>` saves them.
 enum DockWidgetsRenders {
-    /// The VPN widget is drawn by the app that brings it.
-    private static let drawn = DockWidget.allCases.filter { $0 != .vpn }
+    private static let drawn = DockWidget.allCases.filter { !DockWidget.hosted.contains($0) }
 
     static func views(_ widgets: DockWidgets) -> [(name: String, view: AnyView)] {
         let sizes = VStack(alignment: .leading, spacing: 12) {
