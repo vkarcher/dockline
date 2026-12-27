@@ -273,6 +273,8 @@ final class LiveGraphView: NSView {
     }
 
     private func slide(by distance: CGFloat, isOn: Bool) {
+        // Each frame has the whole glass composed again: 30 a second took 7 % of a core in WindowServer, 15 takes 3, fewer gains nothing (27.3).
+        let pixels = Float(distance / Self.horizon * (window?.backingScaleFactor ?? 2)), frames = min(max(pixels, 15), 30)
         for layer in [lineShape, areaShape, labels] as [CALayer] {
             layer.position = CGPoint(x: edge, y: 0)
             guard isOn else {
@@ -283,8 +285,7 @@ final class LiveGraphView: NSView {
             animation.fromValue = edge
             animation.toValue = edge - distance
             animation.duration = Self.horizon
-            // A few points a second: more frames would show nothing more.
-            animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+            animation.preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: 30, preferred: frames)
             layer.add(animation, forKey: "slide")
         }
     }

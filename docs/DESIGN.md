@@ -41,6 +41,8 @@
   reading. Any process that ends still starts a watch of 1.5 s: the Dock closes up about 0.1 s after an app quits, but announces the tile's
   end only once closed up, so relying on that notice alone left the widgets 0.46 s late (measured with a made-up app that comes and goes).
 - A window nobody can see stops following the figures; phones are read every 10 minutes, each reading being an encrypted session (2026-12-27).
+- The sliding graphs (2026-12-27): still without a stop, but at 15 frames a second instead of 30, up to 30 for the wide one of the activity window.
+  WindowServer, on a calm screen: 3.8 % of a core with nothing moving, 10.8 at 30, 7 at 15, 7.8 at 8, 6.6 with a rest between two values.
 
 ## Open
 
