@@ -37,6 +37,10 @@
 - Metrics drawer (2026-12-25): the first click opens it in full, as the calendar and the music do; a choice made before is kept.
 - Network page (2026-12-25): only apps that exchanged data since it opened, a search reaches the others. A row that goes quiet stays in place.
 - Legends and bars take their curve's own colour, and a chart with two curves names them (2026-12-25).
+- What following the Dock costs (2026-12-27): between two moves, two questions to it (its list, its first tile) replace the six of a full
+  reading. Any process that ends still starts a watch of 1.5 s: the Dock closes up about 0.1 s after an app quits, but announces the tile's
+  end only once closed up, so relying on that notice alone left the widgets 0.46 s late (measured with a made-up app that comes and goes).
+- A window nobody can see stops following the figures; phones are read every 10 minutes, each reading being an encrypted session (2026-12-27).
 
 ## Open
 

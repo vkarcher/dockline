@@ -17,6 +17,8 @@ final class DockObserver: NSObject {
     /// Until when to read it slowly, then at each frame.
     private var watch = ContinuousClock.now, closeWatch = ContinuousClock.now
     private var tiles: (observer: AXObserver, pid: pid_t)?
+    /// What the place is worked out from, the Dock's list and its first tile, as the last full reading found them.
+    private var landmarks: [(element: AXUIElement, frame: CGRect?)] = []
 
     init(changed: @escaping () -> Void) { self.changed = changed }
 
@@ -25,7 +27,7 @@ final class DockObserver: NSObject {
         let workspace = NSWorkspace.shared.notificationCenter
         observe(workspace, NSWorkspace.activeSpaceDidChangeNotification)
         observe(workspace, NSWorkspace.didWakeNotification)
-        // Unlike the launch notifications, this covers the Dock's own restart.
+        // Covers the Dock's own restart, and the tile of an app that quits: the Dock announces it once closed up (27.3).
         running = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor in if self?.running != nil { self?.refresh() } }
         }
@@ -65,10 +67,10 @@ final class DockObserver: NSObject {
         detachTiles()
         geometry = nil
         descent = 0
+        landmarks = []
     }
 
-    /// Reads now, then follows the Dock's own animation frame by frame. It may start late, as an app that quits keeps its tile
-    /// a moment, so the reads go on slowly for a while after the last move.
+    /// Slow reads go on after the last move: an app that quits keeps its tile a moment.
     func refresh() {
         read()
         let clock = ContinuousClock()
@@ -81,6 +83,7 @@ final class DockObserver: NSObject {
                 let isClose = self.map { clock.now < $0.closeWatch } ?? false
                 do { try await Task.sleep(for: .milliseconds(isClose ? 8 : 60)) } catch { return }
                 guard let self else { return }
+                if isSliding || !hasMoved { continue }
                 if read() {
                     self.watch = max(self.watch, clock.now + .milliseconds(500))
                     closeWatch = max(closeWatch, clock.now + .milliseconds(120))
@@ -113,10 +116,10 @@ final class DockObserver: NSObject {
 
     private func current(atRest: Bool) -> (DockGeometry?, descent: CGFloat) {
         let unchanged = (geometry, descent)
+        landmarks = []
         guard AXIsProcessTrusted() else { return (nil, 0) }
-        // Any process that ends can leave the Dock out of this list for some 50 ms (measured on 27.3): taking it for gone
-        // would close every widget and open them again.
-        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier else { return unchanged }
+        // The list of apps, slow to ask for, also loses the Dock for some 50 ms when a process ends (27.3): that is not the Dock leaving.
+        guard let pid = livingDock ?? NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier else { return unchanged }
         let dock = AXUIElementCreateApplication(pid)
         // A busy Dock must not hold the main thread for AX's default 6 s.
         AXUIElementSetMessagingTimeout(dock, 0.2)
@@ -126,8 +129,7 @@ final class DockObserver: NSObject {
         // A Dock too busy to answer, or starting again, has not moved: the widgets stay where they are.
         guard let list = (AXAttributes.attribute(kAXChildrenAttribute, of: dock) as? [AXUIElement])?.first else { return unchanged }
         AXUIElementSetMessagingTimeout(list, 0.2)
-        guard let frame = AXAttributes.value(AXAttributes.attribute("AXFrame", of: list), as: .cgRect, initial: CGRect.zero)
-        else { return unchanged }
+        guard let frame = Self.frame(of: list) else { return unchanged }
         let flipped = frame.flippedFromAccessibility
         let isVertical = AXAttributes.attribute(kAXOrientationAttribute, of: list) as? String == kAXVerticalOrientationValue
         let screen = NSScreen.screens.first { $0.frame.contains(CGPoint(x: flipped.midX, y: flipped.midY)) }?.frame
@@ -138,6 +140,7 @@ final class DockObserver: NSObject {
         if let tile { AXUIElementSetMessagingTimeout(tile, 0.2) }
         let tileFrame = tile.flatMap { AXAttributes.value(AXAttributes.attribute("AXFrame", of: $0, error: &error), as: .cgRect, initial: CGRect.zero) }
         if tileFrame == nil, error == .cannotComplete { return unchanged }
+        landmarks = [(list, frame)] + (tile.map { [($0, tileFrame)] } ?? [])
         let plate = (tileFrame?.flippedFromAccessibility).map { DockGeometry.plate(flipped, onLineOf: $0, edge: edge) } ?? flipped
         // Away for a full-screen app, whose space the widgets are not in: they wait under the screen, to come back with it.
         if let known = geometry, known.edge == edge, let slide = known.descent(to: plate) {
@@ -149,7 +152,17 @@ final class DockObserver: NSObject {
         return new.isInPlace ? (new, 0) : unchanged
     }
 
+    /// Two questions to the Dock where a full reading asks six. The tile can move a moment after the list.
+    private var hasMoved: Bool { landmarks.isEmpty || landmarks.contains { Self.frame(of: $0.element) != $0.frame } }
+
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        AXAttributes.value(AXAttributes.attribute("AXFrame", of: element), as: .cgRect, initial: CGRect.zero)
+    }
+
     // MARK: - Tiles
+
+    /// The process whose tiles are followed, unless it has ended.
+    private var livingDock: pid_t? { tiles.flatMap { kill($0.pid, 0) == 0 ? $0.pid : nil } }
 
     /// The Dock announces each tile it adds or removes; a restarted Dock is a new process to follow.
     private func attachTiles(of dock: AXUIElement, pid: pid_t) {
@@ -162,9 +175,9 @@ final class DockObserver: NSObject {
             MainActor.assumeIsolated { dock.refresh() }
         }, &observer) == .success, let observer else { return }
         let context = Unmanaged.passUnretained(self).toOpaque()
-        for name in [kAXCreatedNotification, kAXUIElementDestroyedNotification] {
-            AXObserverAddNotification(observer, dock, name as CFString, context)
-        }
+        // A Dock that has just started may refuse: taken for followed, it would never be asked again.
+        let names = [kAXCreatedNotification, kAXUIElementDestroyedNotification]
+        guard names.allSatisfy({ AXObserverAddNotification(observer, dock, $0 as CFString, context) == .success }) else { return }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .commonModes)
         tiles = (observer, pid)
     }

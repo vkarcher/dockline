@@ -15,7 +15,7 @@ public struct SystemSampler {
     /// Two calls closer than this would measure a handful of ticks: the previous rate is kept instead.
     private static let minInterval: TimeInterval = 0.2
     /// Measured 8 to 37 ms per read on the main thread, for a figure that moves slowly.
-    private static let diskCacheAge: TimeInterval = 60
+    var diskCacheAge: TimeInterval = 60
     private static let ignoredInterfaces = ["utun", "awdl", "llw", "bridge", "anpi"]
 
     /// mach_host_self() adds a port reference on every call, so it is taken once.
@@ -160,7 +160,7 @@ public struct SystemSampler {
     /// Free space as the Finder reports it (purgeable space counted as free), and capacity, in bytes.
     mutating func disk() -> (free: Double, total: Double)? {
         let now = ProcessInfo.processInfo.systemUptime
-        if let cached = diskCache, now - cached.time < Self.diskCacheAge { return cached.value }
+        if let cached = diskCache, now - cached.time < diskCacheAge { return cached.value }
         // A new URL each time because URL caches its resource values.
         let values = try? URL(filePath: "/").resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey,
                                                                      .volumeTotalCapacityKey])

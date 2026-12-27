@@ -76,10 +76,11 @@ private struct LiveChart: View {
     let monitor: Monitor
     let page: StatsPage
     let height: CGFloat
+    @Environment(\.followsFigures) private var followsFigures
 
     var body: some View {
         // Before the window opened they came further apart: the oldest are long out of sight.
-        let samples = monitor.samples, seen = samples.filter { $0.date.timeIntervalSinceNow > -60 }
+        let samples = monitor.samples(followed: followsFigures), seen = samples.filter { $0.date.timeIntervalSinceNow > -60 }
         let scale = ActivityChart.scale(page.fields, seen.flatMap { sample in page.fields.compactMap { sample.value(of: $0) } })
         ChartFrame(page: page, scale: scale, height: height, times: [String(localized: "1 min"), String(localized: "Maintenant")], values: seen.compactMap { $0.value(of: page.fields[0]) }) {
             ForEach(page.fields.reversed(), id: \.self) { field in

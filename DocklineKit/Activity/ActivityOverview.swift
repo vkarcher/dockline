@@ -18,6 +18,7 @@ public struct ActivityOverview: View {
             VStack(spacing: 14) { tile(.gpu); tile(.storage) }
         }
         .frame(height: 306)
+        .environment(\.followsFigures, isVisible)
         .task(id: isVisible) { if isVisible { await widgets.monitor.watch(detailed: true) } }
         .task(id: isVisible) { if isVisible { await widgets.history.follow(.hour) { period = $0 } } }
     }
@@ -33,13 +34,19 @@ public struct ActivityOverview: View {
     }
 }
 
+extension EnvironmentValues {
+    /// False in a window nobody can see.
+    @Entry var followsFigures = true
+}
+
 private struct OverviewTile: View {
     let monitor: Monitor
     let page: StatsPage
     let records: [StatsRecord]
+    @Environment(\.followsFigures) private var followsFigures
 
     var body: some View {
-        let sample = monitor.samples.last, isLarge = page == .cpu
+        let sample = monitor.samples(followed: followsFigures).last, isLarge = page == .cpu
         VStack(alignment: .leading, spacing: 4) {
             Label { Text(page.windowTitle) } icon: { Image(systemName: page.symbol) }
                 .font(.body.weight(.semibold)).foregroundStyle(.primary.opacity(0.72))
@@ -83,7 +90,7 @@ private struct OverviewTile: View {
             GradientGraph(field, among: [field], records: records, range: .hour, glows: true, scale: ActivityChart.scale([field], records.compactMap { $0[field] }), lineWidth: 2.2)
                 .equatable().accessibilityHidden(true)
         } else {
-            LiveGraph(field: field, samples: monitor.paced, seconds: 60, style: .init(lineWidth: 2.2, dot: 6), scale: field.isShare ? LiveGraphScale(top: 1) : nil)
+            LiveGraph(field: field, samples: monitor.paced(followed: followsFigures), seconds: 60, style: .init(lineWidth: 2.2, dot: 6), scale: field.isShare ? LiveGraphScale(top: 1) : nil)
         }
     }
 }

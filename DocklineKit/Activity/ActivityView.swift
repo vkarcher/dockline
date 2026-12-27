@@ -15,6 +15,7 @@ public struct ActivityView<NetworkExtra: View>: View {
 
     public var body: some View {
         ActivityPage(widgets: widgets, query: query, isVisible: isVisible, networkExtra: networkExtra)
+            .environment(\.followsFigures, isVisible)
             .toolbar {
                 // Alone in reading the page: the whole bar would be laid out again during the slide.
                 ToolbarItem(placement: .principal) { ActivityTabs(options: widgets.options) }
@@ -90,9 +91,10 @@ private struct ActivityPage<NetworkExtra: View>: View {
 private struct ActivityHeadline: View {
     let monitor: Monitor
     let page: StatsPage
+    @Environment(\.followsFigures) private var followsFigures
 
     var body: some View {
-        let text = StatsBreakdown(page, monitor.samples.last)
+        let text = StatsBreakdown(page, monitor.samples(followed: followsFigures).last)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: text.figure).font(.system(size: 34, weight: .bold)).monospacedDigit()
             Text(verbatim: text.detail).font(.title3).foregroundStyle(.secondary).monospacedDigit()
@@ -105,9 +107,10 @@ private struct ActivityHeadline: View {
 private struct ActivityFigures: View {
     let monitor: Monitor
     let page: StatsPage
+    @Environment(\.followsFigures) private var followsFigures
 
     var body: some View {
-        let sample = monitor.samples.last, breakdown = StatsBreakdown(page, sample)
+        let sample = monitor.samples(followed: followsFigures).last, breakdown = StatsBreakdown(page, sample)
         HStack(alignment: .top, spacing: 28) {
             VStack(spacing: 10) {
                 if !breakdown.shares.isEmpty { BreakdownBar(shares: breakdown.shares, height: 5) }

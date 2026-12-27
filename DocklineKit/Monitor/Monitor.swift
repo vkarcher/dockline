@@ -14,6 +14,10 @@ public final class Monitor {
     /// One sample every five seconds, for the Dock widgets: their figures change with their graphs, at a calm pace.
     private(set) var paced: [MonitorSample] = []
 
+    /// Unless followed, the same figures without being told of the next ones: a view nobody sees must not be drawn again.
+    func samples(followed: Bool) -> [MonitorSample] { followed ? samples : _samples }
+    func paced(followed: Bool) -> [MonitorSample] { followed ? paced : _paced }
+
     /// What the Dock widgets need of this one sampler, even while the « Moniteur » feature itself is off.
     enum WidgetUse {
         case none
@@ -126,6 +130,8 @@ public final class Monitor {
             samples = []
             paced = []
         }
+        // Read on the main thread, and slow: often enough only for those who look.
+        sampler.diskCacheAge = watchers > 0 || widgetUse == .shown ? 60 : 600
         guard interval != timer?.timeInterval else { return }
         sampler.maxBaselineAge = max(5, (interval ?? 0) * 2)
         timer?.invalidate()
