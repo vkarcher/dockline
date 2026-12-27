@@ -9,7 +9,9 @@ final class DockObserver: NSObject {
     private(set) var descent: CGFloat = 0
     private let changed: () -> Void
     private var tokens: [(NotificationCenter, any NSObjectProtocol)] = []
-    private var running: NSKeyValueObservation?
+    /// Kept: macOS hands out a new one each time, and one released while observed can crash the app.
+    private let host = NSRunningApplication.current
+    private var running: NSKeyValueObservation?, presence: NSKeyValueObservation?
     private var settling: Task<Void, Never>?
     private var resizing: Any?
     /// Followed by the desktop's own place meanwhile: reading here would only hold the main thread.
@@ -29,6 +31,10 @@ final class DockObserver: NSObject {
         observe(workspace, NSWorkspace.didWakeNotification)
         // The Dock closes up when an app quits, but announces the tile's end only once it has (27.3).
         observe(workspace, NSWorkspace.didTerminateApplicationNotification)
+        // The same when the host leaves the Dock on closing its window, without ending.
+        presence = host.observe(\.activationPolicy) { [weak self] _, _ in
+            Task { @MainActor in if self?.presence != nil { self?.refresh() } }
+        }
         // Its own restart, or its move to another screen: nothing tells of them. A build ends hundreds of processes, so no more is asked here.
         running = NSWorkspace.shared.observe(\.runningApplications) { [weak self] _, _ in
             Task { @MainActor in if let self, self.running != nil, self.livingDock == nil || self.hasMoved { self.refresh() } }
@@ -62,7 +68,7 @@ final class DockObserver: NSObject {
         isSliding = false
         for (center, token) in tokens { center.removeObserver(token) }
         tokens = []
-        running = nil
+        (running, presence) = (nil, nil)
         DistributedNotificationCenter.default().removeObserver(self)
         settling?.cancel()
         settling = nil

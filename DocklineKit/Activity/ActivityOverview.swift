@@ -36,7 +36,7 @@ public struct ActivityOverview: View {
 
 extension EnvironmentValues {
     /// False in a window nobody can see.
-    @Entry var followsFigures = true
+    @Entry public var followsFigures = true
 }
 
 private struct OverviewTile: View {

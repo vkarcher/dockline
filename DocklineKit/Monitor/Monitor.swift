@@ -15,7 +15,7 @@ public final class Monitor {
     private(set) var paced: [MonitorSample] = []
 
     /// Unless followed, the same figures without being told of the next ones: a view nobody sees must not be drawn again.
-    func samples(followed: Bool) -> [MonitorSample] { followed ? samples : _samples }
+    public func samples(followed: Bool) -> [MonitorSample] { followed ? samples : _samples }
     func paced(followed: Bool) -> [MonitorSample] { followed ? paced : _paced }
 
     /// What the Dock widgets need of this one sampler, even while the « Moniteur » feature itself is off.
