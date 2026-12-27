@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// System figures: every 2 s while the feature is on, so the charts are full when the menu opens; every second while a view
+/// System figures: every 5 s while the feature is on, so the charts are not empty when the menu opens; every second while a view
 /// shows them. Measured cost of the background rate: see docs/DESIGN.md.
 @MainActor
 @Observable
@@ -118,7 +118,7 @@ public final class Monitor {
         case _ where watchers > 0: 1
         // Half the graphs' pace, so that one tick in two falls on it.
         case (_, .shown): Self.pace / 2
-        case (true, _): 2
+        case (true, _): shown.isEmpty ? Self.pace : 2
         case (false, .hidden): 30
         }
         // The next start must not join old points to new ones.
