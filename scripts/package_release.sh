@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Notarized Developer ID disk image, for a Mac without Xcode: build/release/Dockline-<version>.dmg.
+# Notarized Developer ID disk image, for a Mac without Xcode: build/release/Dockline.dmg, the name Toolbox downloads.
 # Raise MARKETING_VERSION in project.yml first. NOTARY_PROFILE names a keychain profile of notarytool.
 set -euo pipefail
 cd "${0:A:h}/.."
@@ -42,8 +42,7 @@ app=$out/export/Dockline.app
 codesign --verify --deep --strict "$app"
 
 echo "==> Disk image"
-version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$app/Contents/Info.plist")
-dmg=$out/Dockline-$version.dmg
+dmg=$out/Dockline.dmg
 ditto "$app" "$out/image/Dockline.app"
 ln -s /Applications "$out/image/Applications"
 hdiutil create -quiet -volname Dockline -srcfolder "$out/image" -format UDZO -ov "$dmg"
