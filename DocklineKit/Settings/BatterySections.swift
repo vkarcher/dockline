@@ -46,6 +46,7 @@ public struct BatteryDevicesSection: View {
                         if let battery { Text(verbatim: MetricFormat.percent(battery.share)).monospacedDigit() } else { Text("Absent") }
                     }
                     .foregroundStyle(.secondary).fixedSize()
+                    BatteryPacePicker(device: $device)
                     ReorderButtons(items: $options.batteries.devices, id: device.id)
                 }
             }
@@ -53,6 +54,7 @@ public struct BatteryDevicesSection: View {
         } header: {
             Text("Appareils")
         } footer: {
+            Text("Les accessoires Bluetooth sont lus ensemble, au rythme le plus court.")
             Text("Les appareils apparaissent ici à leur première connexion. Un iPhone, un iPad ou une Apple Watch doit déjà faire confiance à ce Mac et partager son Wi-Fi.")
         }
     }

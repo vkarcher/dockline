@@ -22,10 +22,13 @@ public final class DockWidgets {
                 // The alerts need it even while the widgets are off.
                 alerts.start()
                 batteries.onChange = { [weak self] in self?.batteriesDidChange($0) }
+                options.batteriesDidChange = { [weak self] in if let self { batteries.follow(options.batteries.devices) } }
+                batteries.follow(options.batteries.devices)
                 batteries.start()
             } else {
                 batteries.stop()
                 batteries.onChange = nil
+                options.batteriesDidChange = nil
             }
             layOut()
         }

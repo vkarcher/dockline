@@ -5,6 +5,8 @@
   shared code as a Swift package in it.
 - A single library, helpers included: a second one would only add a boundary, as every app that carries the widgets needs all of it.
 - The battery readers come from OmniVolt's package, `BatterySources`, so that a reader is written once.
+- Each device has its own pace (Victor, 2026-12-27): 1, 5, 15, 30 or 60 minutes, 5 by default for a phone, 15 for an accessory. The Mac's
+  own battery tells its changes. macOS gives all Bluetooth accessories in one report, so the shortest pace among those present counts.
 - Settings: three toolbar tabs, Général, Widgets and Batteries.
 - The content of the VPN widget comes from the host app: Dockline carries neither the engines nor their permissions, so its own
   settings never list it.

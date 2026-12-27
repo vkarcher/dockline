@@ -27,6 +27,9 @@ public final class DeviceBatteries {
     public enum Place { case dock, menuBar, panel }
     private static let macName = Host.current().localizedName ?? String(localized: "Ce Mac")
     private static let refreshInterval: TimeInterval = 15 * 60
+    /// Seconds, by device: phones, then accessories.
+    @ObservationIgnored private var paces: (phones: [String: TimeInterval], accessories: [String: TimeInterval]) = ([:], [:])
+    @ObservationIgnored private var followedInterval = refreshInterval
     /// A sleeping phone often refuses the first time. Each reading opens an encrypted session with it, some 100 ms of processor.
     private static let phoneInterval: TimeInterval = 5 * 60
     /// Out of reach for longer, a phone may be anywhere: its level no longer says anything.
@@ -56,6 +59,7 @@ public final class DeviceBatteries {
         }
         watchAccessories()
         phones = IOSDeviceBatterySource(every: Self.phoneInterval) { [weak self] in self?.publish() }
+        phones?.setIntervals(paces.phones)
         publish()
         scheduleRead(after: 0)
     }
@@ -82,6 +86,30 @@ public final class DeviceBatteries {
         lastRead = nil
     }
 
+    /// Reads each device at the pace its owner chose.
+    func follow(_ devices: [BatteryPreferences.Device]) {
+        func seconds(_ devices: some Sequence<BatteryPreferences.Device>) -> [String: TimeInterval] {
+            Dictionary(devices.map { ($0.id, Double($0.pace) * 60) }) { first, _ in first }
+        }
+        let new = (phones: seconds(devices.filter(\.isMobile)), accessories: seconds(devices.filter { !$0.isMobile && !$0.isLive }))
+        guard new != paces else { return }
+        paces = new
+        phones?.setIntervals(new.phones)
+        adaptInterval()
+    }
+
+    /// One report gives every accessory at once: the shortest pace among those present counts.
+    private func adaptInterval() {
+        // Earbuds away keep a level from an earlier report.
+        let present = accessories.filter { $0.updatedAt >= lastRead ?? .distantPast }
+        let interval = DeviceBattery.grouped(present).compactMap { paces.accessories[$0.id] }.min() ?? Self.refreshInterval
+        guard interval != followedInterval else { return }
+        followedInterval = interval
+        periodicRead?.cancel()
+        periodicRead = nil
+        followPlaces()
+    }
+
     /// The levels are read again only while somebody can see them.
     public func setShown(_ shown: Bool, in place: Place) {
         guard notificationPort != nil else { return }
@@ -97,9 +125,9 @@ public final class DeviceBatteries {
             while !Task.isCancelled {
                 guard let self else { return }
                 let age = lastRead.map { -$0.timeIntervalSinceNow } ?? 0
-                if age >= Self.refreshInterval { await read() }
-                let wait = lastRead.map { Self.refreshInterval + $0.timeIntervalSinceNow } ?? Self.refreshInterval
-                do { try await Task.sleep(for: .seconds(max(wait, 1)), tolerance: .seconds(60)) } catch { return }
+                if age >= followedInterval { await read() }
+                let wait = lastRead.map { self.followedInterval + $0.timeIntervalSinceNow } ?? followedInterval
+                do { try await Task.sleep(for: .seconds(max(wait, 1)), tolerance: .seconds(min(60, followedInterval / 5))) } catch { return }
             }
         } : nil
     }
@@ -164,6 +192,7 @@ public final class DeviceBatteries {
             earbud.isCharging = false
             return earbud
         }
+        adaptInterval()
         publish()
     }
 
@@ -172,7 +201,7 @@ public final class DeviceBatteries {
     }
 
     private func publishAll() async {
-        let reached = await phones?.readings().filter { -$0.updatedAt.timeIntervalSinceNow < Self.phoneMemory }.sorted { $0.kind.order < $1.kind.order } ?? []
+        let reached = await phones?.readings().filter { -$0.updatedAt.timeIntervalSinceNow < max(Self.phoneMemory, 2 * (paces.phones[$0.id] ?? 0)) }.sorted { $0.kind.order < $1.kind.order } ?? []
         guard notificationPort != nil else { return }
         var all = DeviceBattery.grouped(reached + accessories)
         if let mac = SystemSampler.battery() {

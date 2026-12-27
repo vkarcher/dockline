@@ -9,6 +9,18 @@ public nonisolated struct BatteryPreferences: Codable, Equatable, Sendable {
         var original: String
         var name = ""
         public internal(set) var isHidden = false
+        /// Minutes between two readings; nil for the usual pace of its kind.
+        var refreshMinutes: Int?
+
+        static let paces = [1, 5, 15, 30, 60]
+        /// macOS tells every change of this Mac's own battery.
+        var isLive: Bool { id == "mac" }
+        /// An iPhone, an iPad or a Watch, read one by one; Bluetooth accessories come in one report.
+        var isMobile: Bool { id.wholeMatch(of: /[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}|[0-9A-Fa-f]{40}/) != nil }
+        var pace: Int {
+            get { refreshMinutes ?? (isMobile ? 5 : 15) }
+            set { refreshMinutes = newValue }
+        }
 
         public var title: String { name.isEmpty ? original : name }
     }

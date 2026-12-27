@@ -7,7 +7,7 @@ let package = Package(
     defaultLocalization: "fr",
     platforms: [.macOS("27.0")],
     products: [.library(name: "DocklineKit", targets: ["DocklineKit"])],
-    dependencies: [.package(url: "https://github.com/vkarcher/omnivolt.git", exact: "0.2.1")],
+    dependencies: [.package(url: "https://github.com/vkarcher/omnivolt.git", exact: "0.2.3")],
     targets: [
         .target(name: "DocklineKit", dependencies: [.product(name: "BatterySources", package: "omnivolt")], path: "DocklineKit", swiftSettings: [
             .defaultIsolation(MainActor.self),

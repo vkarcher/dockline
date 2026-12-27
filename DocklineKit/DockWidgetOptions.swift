@@ -12,7 +12,13 @@ public final class DockWidgetOptions {
     /// Seconds of the compact graph.
     var graphSeconds: Int { didSet { store(graphSeconds, "stats.seconds") } }
     var historyRange: StatsRange { didSet { store(historyRange.rawValue, "stats.range") } }
-    public internal(set) var batteries: BatteryPreferences { didSet { store(try? JSONEncoder().encode(batteries), "batteries.devices") } }
+    public internal(set) var batteries: BatteryPreferences {
+        didSet {
+            store(try? JSONEncoder().encode(batteries), "batteries.devices")
+            batteriesDidChange?()
+        }
+    }
+    @ObservationIgnored var batteriesDidChange: (() -> Void)?
     /// The widgets whose drawer opens in full at once.
     private(set) var opensFull: Set<String> { didSet { store(opensFull.sorted(), "opensFull") } }
     var idleMusic: IdleMusic { didSet { store(idleMusic.rawValue, "music.idle") } }

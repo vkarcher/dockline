@@ -14,6 +14,7 @@ public struct BatteryDevicesTable: View {
             HStack(spacing: 0) {
                 Text("Appareil")
                 Spacer()
+                Text("Lecture").frame(width: Self.columnWidth)
                 Text("Widget du Dock").frame(width: Self.columnWidth)
                 if menuBar != nil { Text("Barre des menus").frame(width: Self.columnWidth) }
                 Spacer().frame(width: 34)
@@ -44,6 +45,7 @@ public struct BatteryDevicesTable: View {
                     .textFieldStyle(.plain).labelsHidden().foregroundStyle(.secondary).help(Text("Clique pour renommer"))
             }
             Spacer(minLength: 12)
+            BatteryPacePicker(device: device).frame(width: Self.columnWidth)
             tick("Afficher \(title) dans le widget du Dock", Binding(get: { !device.wrappedValue.isHidden }, set: { device.wrappedValue.isHidden = !$0 }))
             if let menuBar { tick("Afficher \(title) dans la barre des menus", menuBar(id)) }
             ReorderHandle(items: devices, id: id, rowHeight: Self.rowHeight).frame(width: 34, alignment: .trailing)
@@ -54,6 +56,24 @@ public struct BatteryDevicesTable: View {
 
     private func tick(_ title: LocalizedStringKey, _ isOn: Binding<Bool>) -> some View {
         Toggle(title, isOn: isOn).toggleStyle(TickToggleStyle()).labelsHidden().font(.title2).frame(width: Self.columnWidth)
+    }
+}
+
+/// How often a device is read; this Mac's own battery tells its changes itself.
+struct BatteryPacePicker: View {
+    @Binding var device: BatteryPreferences.Device
+
+    var body: some View {
+        if device.isLive {
+            Text("En direct").foregroundStyle(.secondary)
+        } else {
+            Picker("Lecture de \(device.title)", selection: $device.pace) {
+                ForEach(BatteryPreferences.Device.paces, id: \.self) { minutes in
+                    Text(verbatim: Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))).tag(minutes)
+                }
+            }
+            .labelsHidden().fixedSize()
+        }
     }
 }
 

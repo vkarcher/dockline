@@ -144,6 +144,8 @@ enum DockCompleteSelfCheck {
         precondition(preferences.completed(with: [device("a", 1)]) == nil && preferences.completed(with: [device("c", 1)])?.devices.count == 3, "new ones join")
         preferences.warnsWhenLow = true
         preferences.warnsWhenFull = true
+        let phone = BatteryPreferences.Device(id: "00008150-001122334455667A", original: "iPhone"), mouse = BatteryPreferences.Device(id: "0A:1B:2C:3D:4E:5F", original: "Souris")
+        precondition(phone.isMobile && phone.pace == 5 && !mouse.isMobile && mouse.pace == 15, "each kind has its usual pace")
         var tracker = BatteryAlertTracker()
         precondition(tracker.evaluate(device("b", 20), preferences) == .low(20) && tracker.evaluate(device("b", 19), preferences) == nil, "low, once")
         precondition(tracker.evaluate(device("b", 100, charging: true), preferences) == .full
