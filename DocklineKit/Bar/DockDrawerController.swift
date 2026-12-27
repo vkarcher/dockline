@@ -66,6 +66,7 @@ final class DockDrawerController {
     private var anchor: Anchor?
     private var departure: Task<Void, Never>?
     private var hasEntered = false
+    private var release: Task<Void, Never>?
 
     struct Anchor {
         let widget, bar, screen: CGRect
@@ -115,11 +116,11 @@ final class DockDrawerController {
         panel.setFrame(Self.frame(above: anchor), display: true)
         // A drawer on its way out also loses the key focus, to the one that follows it: only the current one may close.
         panel.onResign = { [weak self, weak panel] in
-            if let self, self.panel === panel { self.close() }
+            if let self, self.panel === panel { self.pointerWentElsewhere() }
         }
         // Escape leaves the search first.
-        panel.onCancel = { [weak presentation, weak panel] in
-            if presentation?.query != nil { presentation?.query = nil } else { panel?.onResign() }
+        panel.onCancel = { [weak self, weak presentation, weak panel] in
+            if presentation?.query != nil { presentation?.query = nil } else if let self, self.panel === panel { self.close() }
         }
         // The glance has no pages: those it came from may still be listening.
         panel.onKey = { [weak presentation] in presentation?.level == .full ? presentation?.onKey?($0) ?? false : false }
@@ -161,10 +162,24 @@ final class DockDrawerController {
         }
     }
 
+    private var takesFiles: Bool { widget.flatMap { widgets.hosted[$0] }?.takesFiles == true }
+
+    private func pointerWentElsewhere() {
+        guard takesFiles, OutsidePress.isUnderWay else { return close() }
+        guard release == nil, let panel else { return }
+        release = Task { [weak self] in
+            let hasFile = await OutsidePress.bringsFile { panel.frame }
+            guard let self else { return }
+            release = nil
+            guard self.panel === panel else { return }
+            if hasFile { panel.makeKey() } else { close() }
+        }
+    }
+
     private func watchClicks() {
         // Clicks in other apps, then in this app's own windows: the bar toggles its drawer itself.
         if let monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.close() }
+            MainActor.assumeIsolated { self?.pointerWentElsewhere() }
         }) { monitors.append(monitor) }
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] event in
             MainActor.assumeIsolated {
@@ -202,7 +217,7 @@ final class DockDrawerController {
             hasEntered = true
             departure?.cancel()
             departure = nil
-        } else if hasEntered, departure == nil {
+        } else if hasEntered, departure == nil, !takesFiles {
             departure = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(0.5)) } catch { return }
                 guard let self else { return }
