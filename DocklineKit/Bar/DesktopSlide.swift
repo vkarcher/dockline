@@ -102,7 +102,7 @@ final class DesktopSlide: NSObject {
     @objc private func follow(_ link: CADisplayLink) {
         guard let now = read() else {
             // The corner went with its screen: the link would ask for it at every frame, for ever.
-            if link.timestamp - lastMove > 1 {
+            if link.timestamp - (last?.time ?? lastMove) > 1 {
                 stopFollowing()
                 changed()
             }
