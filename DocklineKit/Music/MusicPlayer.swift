@@ -230,6 +230,8 @@ public final class MusicPlayer: NSObject {
         var next = new
         // Music does not say where it stands: the last known position holds until it answers.
         if app == .music, isSameTrack, let track { next.position = track.position(at: .now) }
+        // The other player's own would be shown, then sent to this one by a click.
+        if track?.app != app { (isShuffling, repeatMode) = (nil, nil) }
         track = next
         if !isSameTrack {
             isArtworkCurrent = false

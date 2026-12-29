@@ -43,9 +43,11 @@ final class StatsHistory {
     /// empty every morning.
     func period(over range: StatsRange, now: Date = .now) async -> StatsPeriod {
         let end = UInt32(now.timeIntervalSince1970 / 60) + 1
-        let unwritten = pending + (current.first.map { [StatsRecord.mean(current, minute: $0.minute)] } ?? [])
         return await Self.period(folder, unwritten: unwritten, range: range, end: end)
     }
+
+    /// The minute under way counts too.
+    private var unwritten: [StatsRecord] { pending + (current.first.map { [StatsRecord.mean(current, minute: $0.minute)] } ?? []) }
 
     /// Shows the range, then again as it grows, until the calling view's task is cancelled.
     func follow(_ range: StatsRange, show: (StatsPeriod) -> Void) async {
@@ -63,7 +65,7 @@ final class StatsHistory {
     func minutes(over range: StatsRange, now: Date = .now) async -> [StatsRecord] {
         let end = UInt32(now.timeIntervalSince1970 / 60) + 1
         let start = end - range.minutes
-        return StatsRecord.buckets(await Self.read(folder, days: (start / 1440)...(end / 1440)) + pending, from: start, minutes: range.minutes,
+        return StatsRecord.buckets(await Self.read(folder, days: (start / 1440)...(end / 1440)) + unwritten, from: start, minutes: range.minutes,
                                    count: range.minutes)
     }
 

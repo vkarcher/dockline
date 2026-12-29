@@ -73,6 +73,8 @@ public final class WeatherService {
             while !Task.isCancelled {
                 guard let self else { return }
                 let age = report.map { -$0.date.timeIntervalSinceNow } ?? .infinity
+                // After a night, yesterday's weather would pass for today's until the answer comes.
+                if age > Self.staleAge { report = nil }
                 if age >= Self.maxAge { await fetch(place) }
                 let wait = isFailing ? Self.retryDelay : Self.maxAge - (report.map { -$0.date.timeIntervalSinceNow } ?? 0)
                 do { try await Task.sleep(for: .seconds(max(wait, 60)), tolerance: .seconds(60)) } catch { return }

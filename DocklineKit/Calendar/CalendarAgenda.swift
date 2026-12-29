@@ -52,7 +52,8 @@ public final class CalendarAgenda {
         guard permission == .granted else { return }
         let store = EKEventStore()
         self.store = store
-        for (name, object) in [(Notification.Name.EKEventStoreChanged, store as AnyObject?), (.NSCalendarDayChanged, nil), (.NSSystemClockDidChange, nil)] {
+        for (name, object) in [(Notification.Name.EKEventStoreChanged, store as AnyObject?), (.NSCalendarDayChanged, nil), (.NSSystemClockDidChange, nil),
+                               (.NSSystemTimeZoneDidChange, nil)] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.scheduleReload() }
             })
