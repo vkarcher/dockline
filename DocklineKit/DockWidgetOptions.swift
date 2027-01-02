@@ -30,6 +30,7 @@ public final class DockWidgetOptions {
     /// Nil shows the last minute, live.
     var activityRange: StatsRange? { didSet { store(activityRange?.rawValue ?? "live", "activity.range") } }
     var weatherPage: WeatherPage { didSet { store(weatherPage.rawValue, "weather.page") } }
+    var batteriesPage: BatteriesPage { didSet { store(batteriesPage.rawValue, "batteries.page") } }
     var musicPage: MusicPage { didSet { store(musicPage.rawValue, "music.page") } }
     /// Not kept: the calendar always opens on its brief.
     var calendarPage = CalendarPage.brief
@@ -52,6 +53,7 @@ public final class DockWidgetOptions {
         activityPage = choice("activity.page", .cpu)
         activityRange = StatsRange(rawValue: stored("activity.range") ?? StatsRange.hour.rawValue)
         weatherPage = choice("weather.page", .now)
+        batteriesPage = choice("batteries.page", .power)
         musicPage = choice("music.page", .upNext)
     }
 

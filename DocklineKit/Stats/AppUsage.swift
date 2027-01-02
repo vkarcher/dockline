@@ -12,6 +12,8 @@ nonisolated struct ProcessReading: Equatable, Sendable {
     let path: String
     /// Where its program really is; empty when macOS hides it.
     var executable = ""
+    /// Joules spent since it started; nil for the system's own processes, which macOS hides.
+    var energy: Double?
     /// Bytes over its open connections; nil when not asked for, or when it has none.
     var network: NetworkCount?
 
@@ -61,6 +63,8 @@ public nonisolated struct AppUsage: Identifiable, Equatable, Sendable {
     /// Share of the whole processor, so the rows add up to the page's own figure; nil until a second reading.
     public internal(set) var cpu: Double?
     var memory: Double
+    /// Watts, over the processes macOS lets an app measure.
+    var power: Double?
     /// Bytes per second.
     var down: Double?
     var up: Double?
@@ -79,6 +83,7 @@ public nonisolated struct AppUsage: Identifiable, Equatable, Sendable {
             var usage = usages[id] ?? AppUsage(id: id, name: name(id), cpu: nil, memory: 0)
             if let cpu { usage.cpu = min((usage.cpu ?? 0) + cpu, 1) }
             usage.memory += process.memory
+            if let energy = process.energy, let old = previous?.energy, elapsed > 0 { usage.power = (usage.power ?? 0) + max(energy - old, 0) / elapsed }
             if let count = process.network, elapsed > 0 {
                 // shortcut: a connection closed since takes its count away, so short ones are missed. A per-flow reader when it matters.
                 usage.down = (usage.down ?? 0) + (previous?.network.map { max(count.received - $0.received, 0) / elapsed } ?? 0)
@@ -136,6 +141,8 @@ public nonisolated struct AppUsage: Identifiable, Equatable, Sendable {
         memory >= 1_073_741_824 ? "\(MetricFormat.gibibytes(memory))\(MetricFormat.space)Go" : "\(Int(memory / 1_048_576))\(MetricFormat.space)Mo"
     }
 
+    @MainActor var powerText: String { power.map(MetricFormat.watts) ?? MetricFormat.pending }
+
     static func name(_ path: String) -> String {
         let last = path.split(separator: "/").last.map(String.init) ?? path
         return last.hasSuffix(".app") ? String(last.dropLast(4)) : last
@@ -153,7 +160,7 @@ nonisolated enum ProcessTable {
             var process = process
             process.network = networks[process.pid]
             process.executable = ProcessOwner.executable(of: process.pid)
-            if let footprint = footprint(process.pid) { process.memory = footprint }
+            if let usage = resources(process.pid) { (process.memory, process.energy) = (Double(usage.ri_phys_footprint), Double(usage.ri_energy_nj) / 1e9) }
             return process
         }
     }
@@ -177,12 +184,12 @@ nonisolated enum ProcessTable {
         }
     }
 
-    /// The figure Activity Monitor calls « Mémoire »; refused for the system's own processes, which keep their resident size.
-    private static func footprint(_ pid: pid_t) -> Double? {
-        var usage = rusage_info_v4()
+    /// With the figure Activity Monitor calls « Mémoire », and the energy spent; refused for the system's own processes, which keep their resident size.
+    private static func resources(_ pid: pid_t) -> rusage_info_v6? {
+        var usage = rusage_info_v6()
         let result = withUnsafeMutablePointer(to: &usage) {
-            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
+            $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V6, $0) }
         }
-        return result == 0 ? Double(usage.ri_phys_footprint) : nil
+        return result == 0 ? usage : nil
     }
 }

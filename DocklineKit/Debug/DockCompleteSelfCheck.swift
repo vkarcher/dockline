@@ -80,6 +80,13 @@ enum DockCompleteSelfCheck {
         let browser = usages.first { $0.name == "Google Chrome" }
         precondition(usages.count == 2 && browser?.cpu == 0.5 && browser?.memory == 3000, "helpers count with their app, over every core")
         precondition(usages.first { $0.name == "other" }?.cpu == nil, "a pid given again is a new process")
+        let (early, late) = (ProcessReading(pid: 7, time: 1, memory: 1, path: "/a", energy: 10), ProcessReading(pid: 7, time: 2, memory: 1, path: "/a", energy: 16))
+        precondition(AppUsage.usages(from: [early], to: [late], elapsed: 2, cores: 1) { $0.path }.first?.power == 3, "six joules in two seconds are three watts")
+        let charging = PowerDraw(load: 12_000, cable: 40_000, charger: 96, minutesLeft: 65_535, isPluggedIn: true), weak = PowerDraw(load: 30_000, cable: 20_000, charger: 20, minutesLeft: 90, isPluggedIn: true)
+        precondition(charging?.charge == 28 && charging?.discharge == 0 && charging?.minutesLeft == nil && weak?.discharge == 10, "a weak charger leaves the rest to the battery")
+        let plugged = StatsBreakdown(PowerDraw(load: 10, isPluggedIn: true), apps: 14), unplugged = StatsBreakdown(PowerDraw(load: 10), apps: 4)
+        precondition(plugged.detail != unplugged.detail && plugged.items.count == 2 && unplugged.items.count == 3, "on the cable as soon as it is plugged in")
+        precondition(plugged.items[1].value == MetricFormat.pending && unplugged.items[1].value == MetricFormat.watts(6), "the rest is not made up")
         precondition(browser?.parts?.map(\.memory).sorted() == [1000, 2000] && usages.first { $0.name == "other" }?.parts == nil, "one row per process, when several")
         let filter = [ProcessUsage(pid: 999_999, program: "/Applications/A.app/a"), .init(pid: 1, program: "/Library/SystemExtensions/A/a.systemextension/a")]
         precondition(AppUsage(id: "/Applications/A.app", name: "A", memory: 0, processes: filter).canQuit && !AppUsage(id: "/Applications/A.app#1", name: "A", memory: 0, processes: [filter[1]]).canQuit, "an app can be quit, not its extension")

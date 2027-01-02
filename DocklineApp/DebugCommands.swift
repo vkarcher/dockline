@@ -16,11 +16,14 @@ enum DebugCommands {
             MediaSelfCheck.run()
             print("self-check passed")
         } else if let directory = value(after: "--render-dock") {
+            OffscreenRenders.only = value(after: "--only")
             OffscreenRenders.run(into: URL(filePath: directory))
         } else if let directory = value(after: "--render-media") {
             MediaRenders.run(into: URL(filePath: directory))
         } else if let directory = value(after: "--render-settings") {
             renderSettings(into: URL(filePath: directory))
+        } else if arguments.contains("--power") {
+            PowerDebug.run()
         } else if let seconds = value(after: "--guide-trial").flatMap(Double.init) {
             guideTrial(seconds: seconds)
         } else if let seconds = value(after: "--bench-dock").flatMap(Double.init) {

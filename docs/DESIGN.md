@@ -8,6 +8,10 @@
 - Each device has its own pace (Victor, 2026-12-27): 1, 5, 15, 30 or 60 minutes, 5 by default for a phone, 15 for an accessory. The Mac's
   own battery tells its changes. macOS gives all Bluetooth accessories in one report, so the shortest pace among those present counts.
 - Settings: three toolbar tabs, Général, Widgets and Batteries.
+- Power page (Victor, 2027-01-02: « reste dans le même thème que les autres widgets »): the second level of the batteries drawer, made of the
+  same parts as a page of the metrics. A list, ribbons and a curve of their own were drawn first and dropped. macOS measures the watts of the
+  Mac about once a minute and hides the energy of its own processes: « Système » is what no app answers for, screen included. Checked while
+  charging: cable minus load is the battery's amperage times its voltage.
 - The content of the VPN widget comes from the host app: Dockline carries neither the engines nor their permissions, so its own
   settings never list it. The same goes for the IPA installer, the scenes and Atelier (2027-01-02). A new one joins the side with fewer widgets,
   and stays hidden when it would cost another its size.

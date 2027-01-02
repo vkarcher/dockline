@@ -34,12 +34,7 @@ struct StatsDetail: View {
 
     private func headline(_ text: StatsBreakdown, _ sample: MonitorSample?) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(verbatim: text.figure).font(.system(size: 18, weight: .bold)).monospacedDigit()
-                Text(verbatim: text.detail).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.secondary)
-                Spacer(minLength: 0)
-                Text(verbatim: text.trailing).font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(.secondary)
-            }
+            BreakdownHeadline(text: text)
             if page == .memory { pressure(sample) }
         }
         .lineLimit(1)

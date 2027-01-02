@@ -7,6 +7,9 @@
     "%@ libres" : {
 
     },
+    "%@ max" : {
+
+    },
     "%@ n’a pas le droit de piloter le lecteur" : {
 
     },
@@ -185,7 +188,13 @@
     "Appareils" : {
 
     },
+    "Apps" : {
+
+    },
     "Artistes" : {
+
+    },
+    "Atelier" : {
 
     },
     "Aucun ajout récent" : {
@@ -234,6 +243,9 @@
 
     },
     "Aujourd’hui" : {
+
+    },
+    "Autonomie" : {
 
     },
     "Autorisé" : {
@@ -285,6 +297,9 @@
 
     },
     "C’est autorisé" : {
+
+    },
+    "câble et batterie" : {
 
     },
     "Calendrier" : {
@@ -348,6 +363,9 @@
 
     },
     "Connecte des AirPods, un iPhone ou un clavier." : {
+
+    },
+    "Consommation" : {
 
     },
     "Côté" : {
@@ -456,10 +474,16 @@
     "Élevée" : {
 
     },
+    "en %@" : {
+
+    },
     "En cache" : {
 
     },
     "En charge" : {
+
+    },
+    "En direct" : {
 
     },
     "Envoi" : {
@@ -519,6 +543,9 @@
     "Indice UV" : {
 
     },
+    "Installer un IPA" : {
+
+    },
     "Instrumental" : {
 
     },
@@ -555,6 +582,12 @@
     "Lecture aléatoire" : {
 
     },
+    "Lecture de %@" : {
+
+    },
+    "Les accessoires Bluetooth sont lus ensemble, au rythme le plus court." : {
+
+    },
     "Les appareils apparaissent ici à leur première connexion. Un iPhone, un iPad ou une Apple Watch doit déjà faire confiance à ce Mac et partager son Wi-Fi." : {
 
     },
@@ -580,6 +613,9 @@
 
     },
     "Mac en veille ou éteint" : {
+
+    },
+    "macOS mesure le total une fois par minute. « Système » compte aussi l’écran et le réseau." : {
 
     },
     "Maint." : {
@@ -894,6 +930,9 @@
     "Réception" : {
 
     },
+    "Recharge" : {
+
+    },
     "Recherche impossible. Vérifie ta connexion." : {
 
     },
@@ -976,6 +1015,9 @@
     "Sans titre" : {
 
     },
+    "Scènes" : {
+
+    },
     "Seuil" : {
 
     },
@@ -1022,6 +1064,12 @@
 
     },
     "sur %@ Go" : {
+
+    },
+    "sur la batterie" : {
+
+    },
+    "sur le câble" : {
 
     },
     "Sur un Dock assez haut pour les graphiques." : {

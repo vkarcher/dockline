@@ -169,10 +169,10 @@ extension DockWidgets {
             music.lyrics.show(.synced((0..<12).map { .init(time: Double($0) * 18, text: "Une ligne de paroles, la \($0 + 1)e du morceau") }), of: track)
         }
         usages.show([
-            AppUsage(id: "/Applications/Safari.app", name: "Safari", cpu: 0.061, memory: 1.42e9),
+            AppUsage(id: "/Applications/Safari.app", name: "Safari", cpu: 0.061, memory: 1.42e9, power: 3.2),
             AppUsage(id: "/System/WindowServer", name: "WindowServer", cpu: 0.084, memory: 6.1e8),
-            AppUsage(id: "/Applications/Photos.app", name: "Photos", cpu: 0.012, memory: 5.1e8),
-            AppUsage(id: "/Applications/Chess.app", name: "Chess", cpu: nil, memory: 2.2e8),
+            AppUsage(id: "/Applications/Photos.app", name: "Photos", cpu: 0.012, memory: 5.1e8, power: 1.9),
+            AppUsage(id: "/Applications/Chess.app", name: "Chess", cpu: nil, memory: 2.2e8, power: 0.6),
         ])
         agenda.show([
             CalendarEvent(id: "1", title: "Point d’équipe", start: now + 12 * 60, end: now + 42 * 60, isAllDay: false,

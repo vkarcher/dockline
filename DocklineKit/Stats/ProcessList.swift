@@ -13,13 +13,24 @@ public final class AppUsages {
     /// Whether `all` holds the network rates, which take two readings of their own.
     private(set) var hasNetwork = false
 
-    public nonisolated enum Order: DrawerPage {
-        case cpu, memory
+    public nonisolated enum Order: DrawerPage, Sendable {
+        case cpu, memory, power
+
+        /// The search's own: the watts have their page, with the batteries.
+        public static let allCases: [Order] = [.cpu, .memory]
 
         public var id: Self { self }
 
-        var title: LocalizedStringResource { self == .cpu ? "Processeur" : "Mémoire" }
-        var symbol: String { self == .cpu ? "cpu" : "memorychip" }
+        var title: LocalizedStringResource { self == .cpu ? "Processeur" : self == .memory ? "Mémoire" : "Consommation" }
+        var symbol: String { self == .cpu ? "cpu" : self == .memory ? "memorychip" : "bolt" }
+
+        fileprivate func value(_ usage: AppUsage) -> Double {
+            switch self {
+            case .cpu: usage.cpu ?? 0
+            case .memory: usage.memory
+            case .power: usage.power ?? 0
+            }
+        }
     }
 
     @ObservationIgnored private var watchers = 0
@@ -54,6 +65,7 @@ public final class AppUsages {
 
     private func read() async {
         // A rate needs two readings: the second one comes early, then the pace is slow. An old reading says nothing.
+        if let last, last.date.duration(to: .now) > .seconds(10) { state = .reading }
         last = nil
         var pause = Duration.seconds(1)
         while !Task.isCancelled {
@@ -97,7 +109,7 @@ public final class AppUsages {
     public static func sorted(_ usages: [AppUsage], by order: Order, matching query: String = "") -> [AppUsage] {
         let query = query.trimmingCharacters(in: .whitespaces)
         return usages.filter { query.isEmpty || $0.name.localizedStandardContains(query) }.sorted {
-            let (left, right) = order == .cpu ? ($0.cpu ?? 0, $1.cpu ?? 0) : ($0.memory, $1.memory)
+            let (left, right) = (order.value($0), order.value($1))
             return left == right ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : left > right
         }
     }
@@ -121,7 +133,8 @@ struct ProcessRows: View {
     @State private var quitting: String?
 
     var body: some View {
-        let rows = AppUsages.sorted(usages.all, by: order, matching: query).prefix(limit)
+        // Under a twentieth of a watt, an app explains nothing.
+        let rows = AppUsages.sorted(order == .power ? usages.all.filter { ($0.power ?? 0) >= 0.05 } : usages.all, by: order, matching: query).prefix(limit)
         switch usages.state {
         case .reading: ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 8)
         case .failed: note("Les apps n’ont pas pu être lues. Nouvel essai dans 3 s.")
@@ -170,7 +183,11 @@ struct ProcessRows: View {
     }
 
     private func figure(_ usage: AppUsage) -> String {
-        order == .cpu ? usage.cpuText : usage.memoryText
+        switch order {
+        case .cpu: usage.cpuText
+        case .memory: usage.memoryText
+        case .power: usage.powerText
+        }
     }
 }
 

@@ -52,8 +52,9 @@ nonisolated enum DrawerLevel: String, CaseIterable, Codable {
 }
 
 extension DockWidget {
-    /// The batteries and the hosted ones say everything at a glance.
-    var levels: [DrawerLevel] { self == .batteries || Self.hosted.contains(self) ? [.glance] : DrawerLevel.allCases }
+    /// The hosted ones say everything at a glance, as do the batteries of a Mac that has none of its own.
+    var levels: [DrawerLevel] { self == .batteries && !Self.hasBattery || Self.hosted.contains(self) ? [.glance] : DrawerLevel.allCases }
+    private static let hasBattery = SystemSampler.battery() != nil
 }
 
 nonisolated enum DockSide: String, CaseIterable, Codable, Identifiable {

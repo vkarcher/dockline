@@ -19,6 +19,10 @@ enum OffscreenRenders {
                 monitor.showSamples(sampleHistory())
                 save(view, "\(name)-\(dark ? "dark" : "light")", dark: dark, into: directory)
             }
+            for (name, draw) in [("battery", PowerDraw(load: 13.4, minutesLeft: 187)), ("cable", PowerDraw(load: 13.4, cable: 42, charger: 96, minutesLeft: 52, isPluggedIn: true))] {
+                PowerDraw.sample = draw
+                save(DockWidgetsRenders.drawer(widgets, .batteries, .full, name).view, "power-\(name)-\(dark ? "dark" : "light")", dark: dark, into: directory)
+            }
             for page in DockWidgetsRenders.pages {
                 page.prepare(widgets.options)
                 monitor.showSamples(sampleHistory())

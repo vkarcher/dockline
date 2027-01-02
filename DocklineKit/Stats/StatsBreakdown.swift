@@ -82,6 +82,21 @@ private extension Color {
     static let memoryUse = Color(red: 0.92, green: 0.38, blue: 0.95)
 }
 
+/// The figure of a page, with what it is out of and a last word at the end of the line.
+struct BreakdownHeadline: View {
+    let text: StatsBreakdown
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: text.figure).font(.system(size: 18, weight: .bold)).monospacedDigit()
+            Text(verbatim: text.detail).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Text(verbatim: text.trailing).font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(.secondary)
+        }
+        .lineLimit(1).accessibilityElement(children: .combine)
+    }
+}
+
 /// The stacked bar and its figures, as the drawer and the window both show them.
 struct BreakdownBar: View {
     let shares: [(end: Double, color: Color)]

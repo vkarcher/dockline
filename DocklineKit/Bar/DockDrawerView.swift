@@ -56,7 +56,7 @@ struct DockDrawerView: View {
     /// Nil for the lists that set their own.
     private func height(_ level: DrawerLevel) -> CGFloat? {
         switch (widget, level) {
-        case (.batteries, _), (.vpn, _), (.appInstaller, _), (.scenes, _), (.atelier, _): nil
+        case (.batteries, .glance), (.vpn, _), (.appInstaller, _), (.scenes, _), (.atelier, _): nil
         case (.stats, .glance): DockWidgetMetrics.statsGlanceHeight
         case (_, .glance): DockWidgetMetrics.glanceHeight
         case (.calendar, .full) where widgets.options.calendarPage == .month: DockWidgetMetrics.monthHeight
@@ -80,7 +80,8 @@ struct DockDrawerView: View {
         case .weather: WeatherDrawer(weather: widgets.weather, options: widgets.options)
         case .stats: StatsDrawer(widgets: widgets)
         case .calendar: CalendarDrawer(agenda: widgets.agenda, options: widgets.options, openSettings: widgets.openSettings)
-        case .batteries, .vpn, .appInstaller, .scenes, .atelier: EmptyView()
+        case .batteries: BatteriesDetail(widgets: widgets)
+        case .vpn, .appInstaller, .scenes, .atelier: EmptyView()
         case .music: MusicDrawer(music: widgets.music, options: widgets.options)
         }
     }

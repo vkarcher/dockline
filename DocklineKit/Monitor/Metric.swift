@@ -106,6 +106,7 @@ public enum MetricFormat {
     public static let space = "\u{00A0}"
     public static let pending = "…"
 
+    static func watts(_ value: Double) -> String { "\(number(value, decimals: value < 20 ? 1 : 0))\(space)W" }
     public static func percent(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))\(space)%" }
 
     public static func number(_ value: Double, decimals: Int) -> String {
