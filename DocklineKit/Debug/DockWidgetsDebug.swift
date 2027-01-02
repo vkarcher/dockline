@@ -35,6 +35,10 @@ enum DockWidgetsSelfCheck {
         let completed = DockWidgetPlacement.completed(saved)
         precondition(completed.count == DockWidgetPlacement.standard.count && completed.first == saved.first, "each widget once, saved ones first")
         precondition(DockWidgetPlacement.completed([.hosted(.vpn)]).contains(.hosted(.vpn)), "a widget the app brought keeps its place")
+        func joined(_ length: CGFloat) -> DockWidgetPlacement? {
+            DockLayout.joined(DockWidgetPlacement.standard.filter { $0.widget != .weather }, by: .scenes, isAvailable: { _ in true }) { DockLayout.fitted($0.filter(\.isShown), height: 48, lengths: [.left: length, .right: length]).laidOut }.last
+        }
+        precondition(joined(600) == .hosted(.scenes) && joined(350)?.isShown == false, "a new one joins the side with fewer, and waits rather than shrink another")
     }
 
     private static func stats() {

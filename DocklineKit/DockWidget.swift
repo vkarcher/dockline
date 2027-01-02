@@ -3,10 +3,10 @@ import Foundation
 
 /// One of the widgets that can sit beside the Dock.
 public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable, Sendable {
-    case weather, stats, calendar, batteries, music, vpn, appInstaller
+    case weather, stats, calendar, batteries, music, vpn, appInstaller, scenes, atelier
 
     /// Drawn by the app that carries the kit, and away while it has none to draw.
-    static let hosted: [DockWidget] = [.vpn, .appInstaller]
+    static let hosted: [DockWidget] = [.vpn, .appInstaller, .scenes, .atelier]
 
     public var id: Self { self }
 
@@ -19,6 +19,8 @@ public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable,
         case .music: "Musique"
         case .vpn: "VPN"
         case .appInstaller: "Installer un IPA"
+        case .scenes: "Scènes"
+        case .atelier: "Atelier"
         }
     }
 
@@ -31,6 +33,8 @@ public nonisolated enum DockWidget: String, CaseIterable, Codable, Identifiable,
         case .music: "music.note"
         case .vpn: "globe"
         case .appInstaller: "square.and.arrow.down"
+        case .scenes: "theatermasks"
+        case .atelier: "pencil.and.ruler"
         }
     }
 }
@@ -85,7 +89,7 @@ nonisolated struct DockWidgetPlacement: Codable, Equatable, Identifiable {
     ]
 
     /// Not a standard one: it joins the others once an app brings it.
-    static func hosted(_ widget: DockWidget) -> DockWidgetPlacement { DockWidgetPlacement(widget: widget, side: .right, form: .compact) }
+    static func hosted(_ widget: DockWidget, on side: DockSide = .right) -> DockWidgetPlacement { DockWidgetPlacement(widget: widget, side: side, form: .compact) }
 
     /// Saved placements completed with the widgets added since they were saved, each widget once.
     static func completed(_ saved: [DockWidgetPlacement]) -> [DockWidgetPlacement] {
@@ -156,6 +160,17 @@ nonisolated enum DockLayout {
         var smaller = order
         smaller[index].form = .compact
         return smaller != order && smaller != current && fits(smaller) ? (smaller, .compact(new.side)) : (current, .refused(new.side))
+    }
+
+    /// `current` with a widget nobody placed yet: on the side with fewer of them, else on the other, else hidden. It costs the others nothing.
+    static func joined(_ current: [DockWidgetPlacement], by widget: DockWidget, isAvailable: (DockWidget) -> Bool,
+                       laidOut: ([DockWidgetPlacement]) -> [DockSide: [DockWidgetPlacement]]) -> [DockWidgetPlacement] {
+        let seen = current.filter { $0.isShown && isAvailable($0.widget) }, left = seen.count { $0.side == .left }
+        let first: DockSide = left < seen.count - left ? .left : .right
+        var hidden = DockWidgetPlacement.hosted(widget, on: first)
+        hidden.isShown = false
+        let orders = [first, first.other].map { current + [.hosted(widget, on: $0)] }
+        return orders.first { settled($0, changing: widget, from: current + [hidden], laidOut: laidOut).notice == nil } ?? current + [hidden]
     }
 
     /// Rather than send a widget to the other side or lose it, the full ones turn compact, from the end of the side that is short of room.

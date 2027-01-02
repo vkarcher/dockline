@@ -312,7 +312,7 @@ public struct DockWidgetSections: View {
         case .calendar: Section { DockCalendarOptions(agenda: widgets.agenda) }
         case .music: Section { DockMusicOptions(widgets: widgets) }
         case .weather: Section { DockWeatherOptions(widgets: widgets) }
-        case .batteries, .vpn, .appInstaller: EmptyView()
+        case .batteries, .vpn, .appInstaller, .scenes, .atelier: EmptyView()
         }
     }
 

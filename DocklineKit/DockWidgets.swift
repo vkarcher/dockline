@@ -130,7 +130,6 @@ public final class DockWidgets {
     public func host(_ widget: DockWidget, _ content: HostedWidget?) {
         guard content != nil || hosted[widget] != nil else { return }
         hosted[widget] = content
-        if content != nil, !placements.contains(where: { $0.widget == widget }) { placements.append(.hosted(widget)) }
         layOut()
     }
 
@@ -141,7 +140,19 @@ public final class DockWidgets {
 
     func hugsTrailing(_ side: DockSide) -> Bool { dock.geometry.map { DockWidgetMetrics.hugsTrailing(side, in: $0) } ?? (side == .left) }
 
+    /// Waits for the Dock's place, which tells the room there is.
+    private func placeNewcomers(_ geometry: DockGeometry) {
+        let new = DockWidget.hosted.filter { widget in hosted[widget] != nil && !placements.contains { $0.widget == widget } }
+        guard !new.isEmpty else { return }
+        placements = new.reduce(placements) { DockLayout.joined($0, by: $1, isAvailable: isAvailable) { arrangement($0, geometry) } }
+    }
+
+    private func arrangement(_ placements: [DockWidgetPlacement], _ geometry: DockGeometry) -> [DockSide: [DockWidgetPlacement]] {
+        DockLayout.fitted(wanted(placements), height: geometry.strip(.left).height, lengths: geometry.lengths).laidOut
+    }
+
     private func layOut() {
+        if isStarted, let geometry = dock.geometry { placeNewcomers(geometry) }
         var laidOut: [DockSide: [DockWidgetPlacement]] = [:], leftOut: Set<DockWidget> = []
         if isStarted, !isHidden, let geometry = dock.geometry {
             let size: DockBarSize
@@ -157,9 +168,7 @@ public final class DockWidgets {
     func settled(_ order: [DockWidgetPlacement], changing widget: DockWidget) -> (order: [DockWidgetPlacement], notice: RoomNotice?) {
         guard isStarted, let geometry = dock.geometry else { return (order, nil) }
         // The music counts even while it steps back: it needs its room at the next track.
-        return DockLayout.settled(order, changing: widget, from: placements) {
-            DockLayout.fitted(wanted($0), height: geometry.strip(.left).height, lengths: geometry.lengths).laidOut
-        }
+        return DockLayout.settled(order, changing: widget, from: placements) { arrangement($0, geometry) }
     }
 
     func place(_ order: [DockWidgetPlacement], changing widget: DockWidget) {

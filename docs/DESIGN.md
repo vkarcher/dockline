@@ -9,7 +9,8 @@
   own battery tells its changes. macOS gives all Bluetooth accessories in one report, so the shortest pace among those present counts.
 - Settings: three toolbar tabs, Général, Widgets and Batteries.
 - The content of the VPN widget comes from the host app: Dockline carries neither the engines nor their permissions, so its own
-  settings never list it.
+  settings never list it. The same goes for the IPA installer, the scenes and Atelier (2027-01-02). A new one joins the side with fewer widgets,
+  and stays hidden when it would cost another its size.
 - System Integrity Protection is never touched: no code goes inside the Dock. The widgets therefore follow it with a slight delay.
 
 - Asking for an access (2026-12-23): every button goes through `PrivacySettings.open()`, which opens the list and shows the guide's
