@@ -14,10 +14,8 @@ struct BatteriesDetail: View {
     var body: some View {
         @Bindable var options = widgets.options
         VStack(alignment: .leading, spacing: 0) {
-            DrawerTabs(selection: $options.batteriesPage) {
-                if let open = widgets.openActivity { DrawerTool(symbol: "waveform.path.ecg", title: "Ouvrir le moniteur", action: open) }
-            }
-            .padding(.horizontal, DockWidgetMetrics.drawerPadding)
+            DrawerTabs(selection: $options.batteriesPage) {}
+                .padding(.horizontal, DockWidgetMetrics.drawerPadding)
             ZStack(alignment: .top) {
                 if options.batteriesPage == .power {
                     PowerDetail(usages: widgets.usages).transition(.opacity)
